@@ -1,0 +1,469 @@
+# Stage 1: Build Skeleton
+
+## Outcome
+
+Create a minimal C++ executable that:
+
+- Builds with CMake and vcpkg.
+- Starts on an ephemeral or explicitly selected loopback port.
+- Exposes unauthenticated `GET /api/health`.
+- Returns a stable JSON health payload.
+- Serves a small development page.
+- Establishes an authenticated local session before protected routes exist.
+- Has automated tests for the HTTP and session boundaries.
+
+No OpenSERP client, graph model, job system, or React application belongs in
+this stage.
+
+## Checkpoint 1.1: Reproducible Build
+
+### Code To Write
+
+Add these files:
+
+- `vcpkg.json`: manifest with `cpp-httplib`, `nlohmann-json`, `curl`,
+  `utf8proc`, and `gtest`.
+- `CMakeLists.txt`: C++20 project, executable target, test target, and
+  dependency linkage.
+- `CMakePresets.json`: Debug, Release, and test presets for Windows MSVC/Ninja
+  and Linux GCC/Clang with Ninja.
+- `cmake/triplets/x64-linux-static.cmake`: release triplet for the Linux
+  backend image.
+- `Dockerfile`, `.dockerignore`, and `docker-compose.yml`: backend container
+  build, runtime, and loopback-publishing contract.
+- `src/core/version.h` and `src/core/version.cpp`: one small exported version
+  function so `webv_core` contains real shared-library code immediately.
+- `src/main.cpp`: minimal `main()` that returns success before the server code
+  exists.
+- `tests/build/shared_library_test.cpp`: a test that calls the exported version
+  function and verifies the linked target is shared.
+- `tests/build/install_smoke_test.cmake`: installs a clean runtime tree and runs
+  the staged executable.
+
+Suggested CMake target split:
+
+```text
+webv_core        SHARED library for API/application/infrastructure code later
+webv             executable containing main.cpp and the composition root
+webv_tests       test executable registered with CTest
+```
+
+Use one `webv_core` shared library. Do not split `domain`, `application`, or
+`infrastructure` into separate runtime libraries.
+
+Do not create empty `domain`, `application`, or `infrastructure` directories.
+Create those target directories in the stage that first gives them code.
+
+### Code Steps
+
+1. Declare the vcpkg dependencies and enable a fixed manifest baseline.
+2. In `CMakeLists.txt`, set C++20, warnings, and the executable output name
+   `webv`.
+3. Declare `webv_core` with explicit `SHARED` linkage and link `webv` and
+   `webv_tests` to that target. Do not use `BUILD_SHARED_LIBS` to decide its
+   linkage.
+4. Generate an export header for `webv_core`, hide symbols by default, and
+   export only the small version API needed by the executable and tests.
+5. Make the test fail unless `TYPE` on `webv_core` is `SHARED_LIBRARY`, and
+   call `webv::core::version()` so a missing export fails during linking.
+6. Make `webv_core` discoverable beside `webv` and `webv_tests` during
+   development, or provide an equivalent build-tree runtime path. Apply the
+   same rule to Debug and Release.
+7. Link `cpp-httplib`, `nlohmann_json`, and the platform libraries required by
+   HTTPS support. Link `GTest::gtest_main` only into the test target.
+8. Put discoverable tests in CTest with `include(CTest)` and
+   `gtest_discover_tests`.
+9. Keep one consistent Ninja generator per platform. Use MSVC on Windows and
+   GCC or Clang on Linux; do not mix generator or runtime assumptions across
+   Debug and Release.
+10. Keep `main.cpp` as a thin composition root. It should parse options and call
+   application-owned startup code once that code exists.
+11. Add CMake install rules for `webv`, `webv_core`, and optional
+    `resources/web` assets. The Linux executable must find `libwebv_core.so`
+    through an install-time loader path.
+12. Install Windows runtime dependencies into the same executable directory so
+    a staged build does not depend on `vcpkg_installed`.
+13. Add a Docker build preset using the pinned vcpkg manifest and
+    `x64-linux-static` triplet. The image must install to `/opt/webv` and must
+    not copy a vcpkg tree into the runtime stage.
+14. On Linux development hosts, keep vcpkg as the preferred dependency source,
+    with system package fallbacks for `cpp-httplib`, `CURL`, and `utf8proc`.
+
+CI-oriented CMake options are opt-in so local builds stay fast:
+
+- `WEBV_WARNINGS_AS_ERRORS=ON` promotes first-party compiler warnings.
+- `WEBV_ENABLE_CLANG_TIDY=ON` and `WEBV_ENABLE_CPPCHECK=ON` run static analysis
+  during compilation and fail clearly when the tool is unavailable.
+- `WEBV_ENABLE_ASAN=ON` and `WEBV_ENABLE_UBSAN=ON` add sanitizer flags. MSVC
+  supports ASan but not UBSan; use GCC or Clang for UBSan.
+- `WEBV_ENABLE_COVERAGE=ON` enables GCC/Clang coverage and creates a `coverage`
+  target that writes `coverage/coverage.xml` for Codecov plus an HTML report.
+
+`CMAKE_EXPORT_COMPILE_COMMANDS=ON` is set for editor, clang-tidy, cppcheck, and
+CI tooling.
+
+### Verification
+
+On Windows PowerShell:
+
+```powershell
+Set-Location 'D:\Dev_Spaces\webv'
+& 'C:\vcpkg\vcpkg.exe' install --triplet x64-windows
+cmake --preset x64-debug
+cmake --build --preset x64-debug
+ctest --preset x64-debug --output-on-failure
+cmake --install out/build/x64-debug --config Debug --prefix out/install/smoke
+& "$PWD\out\install\smoke\bin\webv.exe"
+```
+
+On Linux or remote Linux:
+
+```bash
+cd /path/to/webv
+"${VCPKG_ROOT:?Set VCPKG_ROOT to the vcpkg checkout}/vcpkg" install --triplet x64-linux
+cmake --preset linux-x64-gcc-debug
+cmake --build --preset linux-x64-gcc-debug
+ctest --preset linux-x64-gcc-debug --output-on-failure
+cmake --install out/build/linux-x64-gcc-debug --prefix out/install/smoke
+./out/install/smoke/bin/webv
+```
+
+Use the Clang preset when that toolchain owns the Linux build. Do not copy a
+Windows build tree or Windows `vcpkg_installed` directory to the Linux host.
+
+### Gate
+
+- Configure succeeds from the repository root.
+- Build succeeds with no source placeholder modules and produces the
+  `webv_core` shared-library artifact.
+- CTest discovers the initial test target, and the executable and test target
+  both link `webv_core` rather than compiling duplicate core objects.
+- The shared-library test passes and would fail at link time if the exported
+  version function were removed.
+- The install smoke test passes and the staged executable finds its staged
+  `webv_core` artifact.
+- No application feature has started.
+
+## Checkpoint 1.2: CLI And Health Route
+
+### Code To Write
+
+Add:
+
+- `src/api/cli_options.h`
+- `src/api/cli_options.cpp`
+- `src/api/http_server.h`
+- `src/api/http_server.cpp`
+- `src/api/health.h`
+- `src/api/health.cpp`
+- `tests/integration/health_route_test.cpp`
+
+Define a small public shape:
+
+```cpp
+struct CliOptions {
+  std::string bindAddress = "127.0.0.1";
+  std::uint16_t port = 0;
+  bool openBrowser = true;
+};
+
+struct ServerBinding {
+  std::string host;
+  std::uint16_t port;
+};
+
+class HttpServer {
+ public:
+  explicit HttpServer(CliOptions options);
+  ServerBinding start();
+  void stop();
+};
+
+nlohmann::json makeHealthPayload();
+```
+
+Use `127.0.0.1` explicitly. Port `0` asks the operating system for an unused
+port. `start()` must return the actual port so a test or launcher does not
+guess it.
+
+### Code Steps
+
+1. Parse `--bind`, `--port`, and `--no-browser` into `CliOptions`.
+2. Make `127.0.0.1` the default bind address. The container image is the only
+   checked-in configuration that selects `0.0.0.0`.
+3. Reject missing, negative, or out-of-range port values with a readable error.
+4. Register `GET /api/health`.
+5. Keep health payload construction in `makeHealthPayload()`, not inside the
+   logging, browser, or server setup code.
+6. Bind the server to the parsed address before listening.
+7. Return the bound port from startup.
+8. Route runtime startup through a composition function so tests can start a
+   server without launching a browser.
+
+The exact response remains:
+
+```json
+{
+  "status": "ok",
+  "service": "webv",
+  "version": "0.1.0-dev"
+}
+```
+
+### Test Contract
+
+The integration test should:
+
+1. Start a server with port `0`.
+2. Read the selected port from `ServerBinding`.
+3. Send `GET /api/health`.
+4. Assert status `200`.
+5. Assert the content type contains `application/json`.
+6. Compare the stable field values.
+7. Stop the server during test teardown.
+
+The test must not launch a browser.
+
+### Verification
+
+Windows PowerShell:
+
+```powershell
+ctest --preset x64-debug --output-on-failure
+```
+
+Manual check in one terminal:
+
+```powershell
+& "$PWD\out\build\x64-debug\webv.exe" --port 7311 --no-browser
+```
+
+In another terminal:
+
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:7311/api/health' | ConvertTo-Json
+```
+
+Linux or remote Linux:
+
+```bash
+ctest --preset linux-x64-gcc-debug --output-on-failure
+./out/build/linux-x64-gcc-debug/webv --port 7311 --no-browser
+```
+
+In a second shell:
+
+```bash
+curl --fail --silent http://127.0.0.1:7311/api/health
+```
+
+### Gate
+
+- Automated health test passes.
+- Port `0` works.
+- Manual health request returns the documented JSON.
+- The process does not open a browser with `--no-browser`.
+
+## Checkpoint 1.3: Development Page
+
+### Code To Write
+
+Add one real asset:
+
+- `resources/dev/index.html`
+
+Add a route handler in the API layer that reads the asset through a configured
+resource root. Do not add React yet.
+
+The page should:
+
+- Display `webv development shell`.
+- Fetch `/api/health`.
+- Render `status`, `service`, and `version`.
+- Show a readable error when the request fails.
+
+### Code Steps
+
+1. Add an explicit resource-root setting to the server configuration.
+2. Read and serve `index.html` for `GET /`.
+3. Keep filesystem access in the infrastructure-backed static resource
+   provider, not in the health handler.
+4. In the page, call only the relative `/api/health` URL.
+5. Return a controlled `404` for a missing resource instead of leaking an
+   absolute path.
+
+### Test Contract
+
+Add tests for:
+
+- `GET /` returns `200` and HTML.
+- The response contains the development shell text.
+- A missing static resource returns `404`.
+- The static handler cannot escape the configured resource root.
+
+### Gate
+
+- Opening the served page displays health data.
+- No inline absolute API URL exists.
+- Static resource path traversal is rejected.
+
+## Checkpoint 1.4: Local Session Boundary
+
+### Important Contract Check
+
+`docs/api.md` defines the behavior of the startup-secret exchange but does not
+name its concrete route. Before coding this checkpoint, confirm the exact route
+and redirect target with the user and record it in `docs/api.md`. Do not invent a
+new public endpoint inside the implementation.
+
+### Code To Write
+
+After the route is confirmed, add:
+
+- `src/api/session_store.h`
+- `src/api/session_store.cpp`
+- `src/api/auth_middleware.h`
+- `src/api/auth_middleware.cpp`
+- `tests/integration/session_test.cpp`
+
+Suggested responsibilities:
+
+```cpp
+class SessionStore {
+ public:
+  SessionId createSession(std::chrono::system_clock::time_point now);
+  bool isAuthenticated(std::string_view sessionId,
+                       std::chrono::system_clock::time_point now) const;
+  void revoke(std::string_view sessionId);
+};
+
+bool constantTimeEquals(std::string_view supplied,
+                        std::string_view expected);
+```
+
+Generate the startup secret and session IDs with a cryptographically secure
+random source. Do not log either value.
+
+### Code Steps
+
+1. Generate the startup secret during process startup.
+2. Validate the secret only on the documented launch route.
+3. Create an opaque session ID and set it as an `HttpOnly`,
+   `SameSite=Strict`, path-limited cookie.
+4. Reject invalid or expired startup secrets without creating a session.
+5. Add middleware that checks the session cookie for protected routes.
+6. Leave `/api/health` outside the middleware.
+7. Add one protected test route or test-only handler that returns `200` only
+   after authentication.
+8. Redirect to a clean URL so the startup secret does not remain in the address
+   bar.
+
+### Test Contract
+
+- Missing cookie returns `401`.
+- Invalid startup secret does not create a session.
+- Valid startup secret creates the expected cookie attributes.
+- A valid cookie reaches the protected test route.
+- Health succeeds without the cookie.
+- The startup secret does not appear in the redirect target or logs.
+
+### Gate
+
+Do not implement project routes until every session test passes and the launch
+route is documented.
+
+## Checkpoint 1.5: Backend Container Package
+
+### Behavior
+
+Build a backend image from the same shared-library and install contract used by
+the native release. The image is Linux x64, runs as a non-root user, and exposes
+only host loopback through Compose.
+
+This checkpoint can pass while `main.cpp` is still the version stub. Browser
+readiness remains blocked until Checkpoint 1.4 defines and implements the
+startup-secret exchange.
+
+### Files
+
+- `Dockerfile`
+- `.dockerignore`
+- `docker-compose.yml`
+- `cmake/triplets/x64-linux-static.cmake`
+- `CMakePresets.json` preset `docker-linux-x64-release`
+- `CMakeLists.txt` install rules
+- `tests/build/install_smoke_test.cmake`
+
+### Runtime Contract
+
+```text
+host browser
+  -> 127.0.0.1:${WEBV_PORT:-7080}
+  -> webv backend container, 0.0.0.0:7080
+  -> /opt/webv/bin/webv --bind 0.0.0.0 --port 7080 --no-browser
+```
+
+- The runtime stage contains no compiler, vcpkg checkout, or build directory.
+- `/opt/webv/lib/libwebv_core.so` is found through an install-time loader path.
+- The process uses UID/GID `10001`.
+- `/var/lib/webv` is the writable application-data volume and is exposed through
+  `XDG_DATA_HOME`.
+- `WEBV_OPENSERP_BASE_URL` defaults to
+  `http://host.docker.internal:7000` in Compose.
+- The container root filesystem is read-only and all Linux capabilities are
+  dropped.
+
+### Verification
+
+```powershell
+Set-Location 'D:\Dev_Spaces\webv'
+docker compose config --quiet
+docker compose build backend
+docker run --rm webv-backend:local
+```
+
+Until the server checkpoint is implemented, the last command prints the webv
+version and exits. Its purpose here is to prove that the installed executable
+and shared library load outside the build tree.
+
+### Gate
+
+- `docker compose config --quiet` succeeds.
+- The Linux image builds with the pinned manifest and static triplet.
+- The runtime image has no vcpkg or build tree.
+- The staged binary reports its version with all shared libraries resolved.
+- Compose publishes port `7080` only on host `127.0.0.1` by default.
+- No browser, public endpoint, schema, graph, or scoring behavior is changed.
+- Browser-facing container acceptance is not claimed before the local session
+  boundary passes.
+
+## Stage 1 Review
+
+Run the review from the host that owns the build.
+
+```powershell
+git status --short
+git diff --stat
+git diff
+ctest --preset x64-debug --output-on-failure
+docker compose config --quiet
+docker compose build backend
+```
+
+For Linux or remote Linux, replace the CTest line with:
+
+```bash
+ctest --preset linux-x64-gcc-debug --output-on-failure
+```
+
+Commit only after:
+
+- Configure, build, and tests pass.
+- The selected Windows or Linux preset passes from its own clean build tree.
+- Health works on an explicit and ephemeral port.
+- The development page calls health successfully.
+- Authentication behavior is tested.
+- The install smoke test and backend image build pass.
+- Compose exposes the service only on host loopback.
+- The startup route is documented before implementation.
+- No graph, OpenSERP, job, or React feature has been started.

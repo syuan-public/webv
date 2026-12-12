@@ -1,0 +1,31 @@
+name: webv
+
+services:
+  backend:
+    image: webv-backend:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      args:
+        UBUNTU_VERSION: "24.04"
+        VCPKG_COMMIT: 0611577cb91e188502a6757f402d7ff5a7ff3af8
+    environment:
+      WEBV_OPENSERP_BASE_URL: ${WEBV_OPENSERP_BASE_URL:-http://host.docker.internal:7000}
+      XDG_DATA_HOME: /var/lib/webv
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${WEBV_PORT:-7080}:7080"
+    volumes:
+      - webv-data:/var/lib/webv
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  webv-data:

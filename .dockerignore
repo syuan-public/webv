@@ -1,0 +1,14 @@
+.git/
+.gitignore
+.cache/
+.vs/
+**/.DS_Store
+**/node_modules/
+out/
+build/
+vcpkg_installed/
+work/
+nul
+*.user
+*.swp
+web/dist/
