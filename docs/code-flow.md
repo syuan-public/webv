@@ -52,13 +52,13 @@ flowchart LR
     F2["GraphService.upsertPage()"]
     F3["GraphService.upsertOccurrence()"]
     F4["GraphService.addTopicRelations()"]
-    F5["GraphService.setActiveExpansion()"]
+    F5["GraphService.recordExpansion()"]
   end
 
   subgraph SCORE["Drift Scoring"]
     G1["DriftService.compute()"]
     G2["TextNormalizer.normalize()"]
-    G3["LexicalScorer.similarity()"]
+    G3["RelevanceScorer.score() (LexicalScorer)"]
     G4["DriftService.combine()"]
   end
 
@@ -96,12 +96,19 @@ flowchart LR
   G1 --> G2 --> G3 --> G4
   G4 --> H1 --> H2 --> H3 --> H4
 
-  B3 -. "any stage throws" .-> X1
+  B3 -. "any stage returns an error" .-> X1
   X1 --> X2 --> X3 --> X4
 ```
 
 `ExpansionService.execute()` sequences the stages. It must not parse upstream
 JSON, resolve URLs, score text, write recovery data, or publish SSE directly.
+
+`SearchProvider.search()` runs the engine-tier cascade once per configured
+language ([ADR 0011](adr/0011-engine-tiers-and-languages.md)). Searches run on
+the worker pool. Stages `F1` through `H4` run on the project's mutation strand
+in the order shown ([ADR 0010](adr/0010-project-mutation-strand.md)). Every
+stage returns a `Result`; no stage throws
+([ADR 0012](adr/0012-error-values.md)).
 
 ## Frontend Interaction Flow
 
@@ -198,7 +205,9 @@ flowchart LR
   Q2 --> Q3["ProjectValidator.validate()"]
   Q3 --> Q4["JsonProjectWriter.serialize()"]
   Q4 --> Q5["FileAccessAdapter.saveJson()"]
-  Q4 --> Q6["ProjectSession.markSaved()"]
+  Q5 --> Q6["ApiClient.acknowledgeSave()"]
+  Q6 --> Q7["ProjectService.markSaved()"]
+  Q7 --> Q8["RecoveryJournal.compact()"]
 ```
 
 ## Core Ports
@@ -206,11 +215,15 @@ flowchart LR
 ```text
 SearchProvider.search(SearchRequest) -> SearchBatch
 PageExtractor.extract(ExtractionRequest) -> ExtractedPage
-RelevanceScorer.score(RootText, CurrentText) -> SimilarityScore
-ProjectRepository.load(ProjectId) -> Project
-ProjectRepository.save(Project) -> SaveResult
+RelevanceScorer.score(OriginText, TopicText) -> SimilarityScore
+RecoveryStore.append(ProjectId, ProjectDelta) -> Result<void>
+RecoveryStore.writeSnapshot(ProjectId, ProjectSnapshot) -> Result<void>
 EventPublisher.publish(ProjectEvent) -> void
 ```
+
+Every fallible port returns a `Result`. There is no project repository port:
+the open project lives in memory and user files are written by the browser
+([ADR 0009](adr/0009-live-project-state-and-recovery.md)).
 
 Infrastructure implements these ports. Application code must not depend on
 concrete HTTP, filesystem, or OpenSERP classes.

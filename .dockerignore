@@ -6,6 +6,8 @@
 **/node_modules/
 out/
 build/
+bin/
+lib/
 vcpkg_installed/
 work/
 nul

@@ -3,6 +3,7 @@ set -eu
 
 vcpkg_root=${VCPKG_ROOT:-/opt/vcpkg}
 vcpkg_commit=$1
+vcpkg_sha512=$2
 downloads="$vcpkg_root/downloads"
 
 curl_fetch() {
@@ -31,9 +32,12 @@ fetch_github_asset() {
 }
 
 mkdir --parents "$vcpkg_root" "$downloads"
-curl_fetch \
+fetch \
   "https://codeload.github.com/microsoft/vcpkg/tar.gz/${vcpkg_commit}" \
-  | tar --extract --gzip --strip-components=1 --directory="$vcpkg_root"
+  "$downloads/vcpkg-source.tar.gz" \
+  "$vcpkg_sha512"
+tar --extract --gzip --strip-components=1 --directory="$vcpkg_root" \
+  --file="$downloads/vcpkg-source.tar.gz"
 
 fetch_github_asset \
   "https://api.github.com/repos/microsoft/vcpkg-tool/releases/assets/812345013" \

@@ -1,6 +1,6 @@
 # 0004: Portable JSON And Local Recovery
 
-- Status: Accepted
+- Status: Accepted; refined by [0009](0009-live-project-state-and-recovery.md)
 - Date: 2026-12-04
 
 ## Context

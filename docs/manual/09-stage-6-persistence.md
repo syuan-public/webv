@@ -66,8 +66,10 @@ Backend responsibilities:
 Frontend responsibilities:
 
 - `ProjectFileController.open()` reads a file or upload and calls import.
-- `ProjectFileController.save()` serializes through the API and writes the
-  selected browser file handle.
+- `ProjectFileController.save()` serializes through the API, writes the
+  selected browser file handle, and then calls
+  `POST /api/projects/{projectId}/saved` with the saved revision
+  ([ADR 0009](../adr/0009-live-project-state-and-recovery.md)).
 
 Use a browser adapter because File System Access support varies:
 
@@ -89,7 +91,9 @@ When File System Access is unavailable:
 
 1. Validate the current project before export.
 2. Serialize through the contract writer.
-3. Write user-selected files atomically through a temporary file and rename.
+3. Write user-selected files through the File System Access writable stream,
+   which commits only on `close()`, or through the download fallback. Only
+   after the write resolves, acknowledge the saved revision to the service.
 4. Do not write recovery journals to the user-selected project path.
 5. Import through strict parse, migration, and validation.
 6. Reject unsupported future schema versions.
@@ -110,7 +114,8 @@ Additional tests:
 - Invalid JSON is rejected with a public import error.
 - A future schema version returns `schema_unsupported`.
 - A malformed reference prevents opening.
-- A failed atomic write leaves the previous file intact.
+- A write that fails before `close()` leaves the previous file intact and sends
+  no save acknowledgement.
 
 ## Checkpoint 6.2: Multiple Project Tabs
 
@@ -167,25 +172,29 @@ project B.
 Define a bounded journal record:
 
 ```cpp
-struct RecoveryJournalEntry {
+struct RecoveryDelta {
   ProjectId projectId;
   std::uint64_t projectRevision;
-  std::string payload;
+  ProjectPatch patch;             // the applied mutation, not a full snapshot
   std::chrono::system_clock::time_point writtenAt;
 };
 
 class RecoveryJournal {
  public:
-  Result<void, PersistenceError> append(
-      const RecoveryJournalEntry& entry);
-  Result<std::optional<RecoveryJournalEntry>, PersistenceError> latest(
+  Result<void, PersistenceError> append(const RecoveryDelta& delta);
+  Result<void, PersistenceError> writeSnapshot(
+      const ProjectSnapshot& snapshot);
+  Result<std::optional<ProjectSnapshot>, PersistenceError> restore(
       const ProjectId& projectId) const;
-  Result<void, PersistenceError> clear(const ProjectId& projectId);
+  Result<void, PersistenceError> compact(const ProjectId& projectId,
+                                         std::uint64_t savedRevision);
 };
 ```
 
-Journal writes must be idempotent for a project revision. Use atomic file
-replacement and a bounded retention policy.
+Appends must be idempotent for a project revision. After 200 deltas, and after
+each acknowledged save, write one full snapshot through a temporary file and
+rename, then discard older deltas. Restore loads the latest snapshot and
+replays later deltas.
 
 ### Code Steps
 
@@ -195,7 +204,8 @@ replacement and a bounded retention policy.
 4. On startup, load the latest valid entry per project.
 5. Mark jobs that were running as `interrupted`.
 6. Restore the project as dirty.
-7. Clear recovery only after the user-selected file is successfully written.
+7. Compact recovery only when `POST /api/projects/{projectId}/saved`
+   acknowledges a successful write.
 
 ### Test Contract
 

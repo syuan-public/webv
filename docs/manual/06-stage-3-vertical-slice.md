@@ -208,22 +208,25 @@ struct JobRecord {
 
 class JobService {
  public:
-  Result<QueuedJob, ProjectError> enqueue(
-      ExpansionCommand command,
-      std::uint64_t expectedProjectRevision);
+  Result<QueuedJob, ProjectError> enqueue(ExpansionCommand command);
   Result<JobRecord, ProjectError> get(JobId id) const;
   Result<void, ProjectError> cancel(JobId id);
 };
 ```
 
-Start with one in-process worker loop. Protect the queue and job table with a
-mutex or another documented single-thread synchronization strategy. Do not call
-the provider on the HTTP request thread.
+Searches run on a worker pool. Graph mutation for a project runs only on that
+project's serial mutation strand
+([ADR 0010](../adr/0010-project-mutation-strand.md)). At most 2 expansion jobs
+per project are `running`; the rest stay `queued` in submission order. Do not
+call the provider on the HTTP request thread. Expansion is additive and does
+not take `expectedProjectRevision`.
 
 ### Code Steps
 
 1. Validate the expansion request without calling the provider.
-2. Deduplicate an active request for the same topic and settings.
+2. Deduplicate a request with the same topic, search text, and effective
+   settings against the active or latest completed job unless `forceRefresh`
+   is set.
 3. Create a `queued` job and return its ID.
 4. Move the job to `running` only on the worker thread.
 5. Pass cancellation into the provider through a token or request context.
@@ -278,7 +281,7 @@ resolve page identities
 build ExpansionPatch
 ask GraphService to apply the patch
 recompute drift
-persist the new project revision
+append the delta to the recovery journal
 build the public event patch
 return completion metadata
 ```
@@ -352,8 +355,10 @@ SSE transport code belongs in `api`. Job state changes should call
 1. Register an authenticated `GET /api/events` connection.
 2. Assign each connection an outgoing queue.
 3. Encode `event:`, `id:`, and `data:` fields.
-4. Publish queued, started, and completed events in project revision order.
-5. On completion, persist the graph before publishing the completed event.
+4. Publish events in mutation-strand order. Non-mutating events carry the
+   current `projectRevision` unchanged.
+5. On completion, append the delta to the recovery journal before publishing
+   the completed event.
 6. Drop a disconnected client without blocking job execution.
 7. On reconnect, reload a project snapshot because v1 has no durable event
    replay.
@@ -363,7 +368,7 @@ SSE transport code belongs in `api`. Job state changes should call
 - Every event includes project and job identifiers where applicable.
 - Event order is `expansion.queued`, `expansion.started`,
   `expansion.completed`.
-- Revision numbers increase monotonically.
+- Revision numbers never decrease; only mutating events increase them.
 - Event data is valid JSON.
 - A disconnected client does not block completion.
 - A reconnect plus snapshot reload restores committed graph state.

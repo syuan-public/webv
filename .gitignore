@@ -1,4 +1,5 @@
 .vs/
+.cache/
 
 [Dd]ebug/
 [Dd]ebugPublic/
@@ -6,9 +7,11 @@
 [Rr]eleases/
 
 [Bb]uild
+!tests/build/
 [Oo]bj
 [Oo]ut
 [Bb]in
+/lib/
 
 *.obj
 *.out

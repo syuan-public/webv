@@ -40,6 +40,7 @@
       "name": "x64-release",
       "displayName": "Windows x64 Release (MSVC, Ninja)",
       "inherits": "x64-debug",
+      "installDir": "${sourceDir}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_TESTING": "OFF"
@@ -84,6 +85,7 @@
       "name": "linux-x64-gcc-release",
       "displayName": "Linux x64 Release (GCC, Ninja)",
       "inherits": "linux-x64-gcc-debug",
+      "installDir": "${sourceDir}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_TESTING": "OFF"
@@ -104,6 +106,7 @@
       "name": "linux-x64-clang-release",
       "displayName": "Linux x64 Release (Clang, Ninja)",
       "inherits": "linux-x64-clang-debug",
+      "installDir": "${sourceDir}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_TESTING": "OFF"

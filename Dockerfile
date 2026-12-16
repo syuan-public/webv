@@ -3,6 +3,7 @@ ARG UBUNTU_VERSION=24.04
 FROM ubuntu:${UBUNTU_VERSION} AS build
 
 ARG VCPKG_COMMIT=0611577cb91e188502a6757f402d7ff5a7ff3af8
+ARG VCPKG_SHA512=69868686ebd22008b78cbb6f241d117658dd0b801280f848d71aa88ee95d5dab2f98247754e8c68bd9f6bed1196ac958f0df5fbcdcd5a25ca43053213ad530ae
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
@@ -22,7 +23,7 @@ RUN apt-get update \
 COPY cmake/docker/prepare-vcpkg.sh /usr/local/bin/prepare-vcpkg.sh
 
 RUN chmod 0755 /usr/local/bin/prepare-vcpkg.sh \
-    && /usr/local/bin/prepare-vcpkg.sh "${VCPKG_COMMIT}"
+    && /usr/local/bin/prepare-vcpkg.sh "${VCPKG_COMMIT}" "${VCPKG_SHA512}"
 
 WORKDIR /src
 

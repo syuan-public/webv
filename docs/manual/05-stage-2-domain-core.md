@@ -16,6 +16,10 @@ OpenSERP, HTTP, jobs, or the browser:
 No domain test may access HTTP, the filesystem, wall-clock time, OpenSERP, or
 React state.
 
+Work test-first at every checkpoint in this stage: write one case from the Test
+Contract, see it fail for the intended reason, then implement. Existing tests are
+not changed, deleted, skipped, or weakened without your explicit approval.
+
 ## Source Layout
 
 Create files only as they receive code:
@@ -358,11 +362,12 @@ struct SimilarityScore {
   std::size_t ngramCount;
 };
 
+// Implements the RelevanceScorer port (docs/code-flow.md).
 class LexicalScorer {
  public:
-  Result<SimilarityScore, ValidationError> similarity(
-      std::string_view rootText,
-      std::string_view currentText) const;
+  Result<SimilarityScore, ValidationError> score(
+      std::string_view originText,
+      std::string_view topicText) const;
 };
 ```
 
@@ -380,7 +385,8 @@ Recommended baseline:
 
 The similarity algorithm is an implementation detail behind
 `RelevanceScorer`, but once chosen its weights and edge behavior must be tested
-and recorded.
+and recorded in `docs/architecture.md`. `originText` is always the immutable
+origin's search text, never the active (re-rooted) topic.
 
 ### Test Contract
 
@@ -416,6 +422,7 @@ Use the accepted formula:
 
 ```text
 total = 100 * (0.6 * hops / (hops + 3) + 0.4 * (1 - similarity))
+hops  = depth of the topic in the parentTopicId tree (origin = 0), ADR 0013
 ```
 
 Separate:

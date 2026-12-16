@@ -4,9 +4,11 @@ These rules apply to every contributor, including AI coding agents.
 
 ## Current Phase
 
-- The project is in the design and control phase.
-- Do not scaffold application code unless the user explicitly requests the
-  next implementation stage.
+- Stage 0 (contracts) is accepted. Stage 1 (build skeleton) is approved and in
+  progress; its code under `src/core`, `src/main.cpp`, and `tests/build` is
+  intentional.
+- Do not scaffold code for Stage 2 or later unless the user explicitly
+  requests that implementation stage.
 - Do not create empty directory trees for future features. Add directories
   when they contain real code, tests, or assets.
 - The documents in `docs/` are the source of truth for architecture and public
@@ -52,10 +54,14 @@ Before editing, an AI agent must:
 During editing, an AI agent must:
 
 1. Work on one narrow task at a time.
-2. Write or update tests before implementation when practical.
-3. Modify only files required by the task.
-4. Preserve unrelated working-tree changes.
-5. Stop and ask for approval if a non-negotiable boundary must change.
+2. Write or update tests before implementation when practical. For domain
+   rules, including URL and page identity, test-first is required: see the test
+   fail for the intended reason before writing the implementation.
+3. Do not change, delete, skip, or weaken an existing test without explicit
+   user approval. State which test and why when asking.
+4. Modify only files required by the task.
+5. Preserve unrelated working-tree changes.
+6. Stop and ask for approval if a non-negotiable boundary must change.
 
 After editing, an AI agent must:
 
@@ -77,7 +83,8 @@ After editing, an AI agent must:
 - Build and validate the Linux backend container when Docker inputs or runtime
   dependencies change: `docker compose config --quiet` followed by
   `docker compose build backend`.
-- Contract tests use the fixtures in `tests/fixtures/openserp`.
+- Contract tests use the fixtures in `tests/fixtures/openserp`. That directory
+  is created in Stage 4 with the first recorded OpenSERP responses.
 - A live OpenSERP smoke test is opt-in and uses a configurable base URL.
 - Do not claim a check passed unless it was executed.
 
@@ -99,3 +106,17 @@ After editing, an AI agent must:
   `XDG_DATA_HOME=/var/lib/webv`; do not write application data into the image.
 - Do not expose the service to the network by default.
 - Do not place secrets in project files, fixtures, logs, or frontend bundles.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues for `syuan-public/webv`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

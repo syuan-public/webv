@@ -36,6 +36,30 @@ Expected:
 The release test suite should exclude only the opt-in live OpenSERP label.
 Recorded adapter tests must still run.
 
+### Release Install
+
+The release presets install into the repository root. Debug installs and the
+Docker image (`/opt/webv`) use their own locations.
+
+After the release build, on Windows PowerShell:
+
+```powershell
+cmake --install out/build/x64-release
+.\bin\webv.exe
+```
+
+On native Linux:
+
+```bash
+cmake --install out/build/linux-x64-gcc-release
+./bin/webv
+```
+
+Windows places `webv.exe` and `webv_core.dll` in `.\bin` and the import library
+in `.\lib`. Linux places `webv` in `./bin` and `libwebv_core.so` in `./lib`.
+Do not pass the repository root as `WEBV_INSTALL_DIR`: the install smoke test
+deletes that directory before installing.
+
 ### Native Shared Runtime Bundle
 
 The release bundle must contain:
@@ -184,8 +208,8 @@ parse CLI options
 -> register API, SSE, and static routes
 -> start worker loop
 -> recover interrupted jobs
--> construct launch URL
--> launch default browser unless --no-browser
+-> construct launch URL from the public base URL
+-> launch default browser, or with --no-browser print the URL once to stdout
 -> wait for shutdown
 ```
 
@@ -202,14 +226,18 @@ class BrowserLauncher {
 
 The native executable keeps loopback binding as its default. The backend image
 does not change that default inside the application; its command explicitly
-passes `--bind 0.0.0.0 --port 7080 --no-browser`. Compose supplies the safe host
-boundary with `127.0.0.1:${WEBV_PORT:-7080}:7080`. Container startup must use
+passes `--bind 0.0.0.0 --port 7080 --no-browser`, and Compose passes
+`--public-base-url http://127.0.0.1:${WEBV_PORT:-7080}` so the printed launch
+URL, `Host` check, and cookie name match the host-side address. Compose
+supplies the safe host boundary with `127.0.0.1:${WEBV_PORT:-7080}:7080`. Container startup must use
 the same startup-secret exchange as a native launch; do not add a fixed
 container secret or a separate authentication route.
 
 ### Test Contract
 
-- `--no-browser` prevents the launcher call.
+- `--no-browser` prevents the launcher call and prints the launch URL exactly
+  once to standard output, never to a log file.
+- The startup secret is rejected after first use or after 300 seconds.
 - Port `0` selects an unused loopback port.
 - The launch URL contains the startup secret only for the initial exchange.
 - The secret is removed from the final browser URL.

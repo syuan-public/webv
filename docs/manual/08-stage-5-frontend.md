@@ -75,14 +75,19 @@ server: {
   host: '127.0.0.1',
   port: 5173,
   proxy: {
+    // Forward without changeOrigin so Host stays 127.0.0.1:5173.
     '/api': 'http://127.0.0.1:7311',
-    '/events': 'http://127.0.0.1:7311',
   },
 }
 ```
 
-The production build must use relative `/api` and `/events` paths because the
-C++ service serves the built frontend.
+Start the backend with `--no-browser --port 7311
+--public-base-url http://127.0.0.1:5173`. It prints a one-time launch URL on
+the Vite origin; opening it signs the dev browser in through the proxy
+([ADR 0008](../adr/0008-session-launch-and-local-hardening.md)).
+
+The production build must use relative `/api` paths (including
+`/api/events`) because the C++ service serves the built frontend.
 
 Create typed API contracts in `web/src/api/contracts.ts`. Mirror only public
 types from [api.md](../api.md). Do not copy C++ domain types or OpenSERP JSON.
@@ -203,10 +208,13 @@ validate local form shape
 Create a form model with explicit types:
 
 ```ts
+type EngineName = 'google' | 'bing' | 'duckduckgo' | 'yandex' | 'baidu' | 'ecosia';
+
 interface SearchSettingsDraft {
-  engines: EngineName[];
+  engineTiers: { main: EngineName[]; secondary: EngineName[]; backup: EngineName[] };
   mode: 'balanced' | 'fast' | 'any';
-  language: string | null;
+  languages: string[];          // 1 to 3 codes
+  maxExtractionBytes: number;
   region: string | null;
   resultLimit: number;
   suggestionLimit: number;
@@ -215,9 +223,9 @@ interface SearchSettingsDraft {
 
 Use:
 
-- Multi-select controls for engines.
+- An ordered list per engine tier (main, secondary, backup) with move controls.
 - A segmented control for mode.
-- Text input for language.
+- A multi-value language input capped at 3 entries.
 - Empty input mapped to `null` for region.
 - Numeric inputs or steppers for limits.
 
@@ -231,8 +239,9 @@ validateSearchSettings(draft): ValidationResult
 
 - Invalid limits are rejected before submit.
 - Empty region becomes `null`.
-- Empty language follows the documented policy.
-- Engine order is preserved.
+- Zero or more than 3 languages is rejected before submit.
+- An engine in two tiers, or an empty main tier, is rejected before submit.
+- Engine order within each tier is preserved.
 - Changing settings updates the current project settings, not global defaults.
 - Settings round-trip through project save and reopen.
 
@@ -399,7 +408,6 @@ Create a typed extraction command and event handlers:
 interface ExtractionCommand {
   projectId: ProjectId;
   pageId: PageId;
-  expectedProjectRevision: number;
 }
 ```
 
@@ -411,7 +419,9 @@ The UI should support:
 - `blocked` for redirect fallback.
 - `too_large` for oversized content.
 
-Do not display extracted content until the server reports `complete`.
+Do not display extracted content until the server reports `complete`. Load it
+on demand from `GET /api/projects/{projectId}/pages/{pageId}/content`;
+snapshots do not include it.
 
 ### Test Contract
 

@@ -54,7 +54,9 @@ is not supported by the default compose file.
 
 Container startup remains gated by the authenticated launch contract. The
 startup secret exchange is not replaced by a fixed container secret or an
-unauthenticated launcher route.
+unauthenticated launcher route. With `--no-browser` the service prints the
+one-time launch URL to standard output
+([ADR 0008](adr/0008-session-launch-and-local-hardening.md)).
 
 ## Technology
 
@@ -106,14 +108,12 @@ flowchart LR
     APP["application"]
     DOMAIN["domain"]
     INFRA["infrastructure"]
-    RESEARCH["research facade"]
   end
   MAIN --> API
   MAIN --> INFRA
   API --> APP
   APP --> DOMAIN
   INFRA -. "implements ports" .-> DOMAIN
-  RESEARCH --> APP
   WEB["React UI"] -. "REST and SSE" .-> API
 ```
 
@@ -126,8 +126,8 @@ flowchart LR
   settings, recovery, and platform integration.
 - `api` validates external requests, invokes application services, and maps
   results or errors to public JSON.
-- `research` exposes stable operations for future MCP and LLM integrations. It
-  does not alter graph rules.
+- A `research` facade for MCP and LLM integrations is a post-v1 addition. It
+  is not part of the v1 module set.
 - `web` renders state and sends commands. It does not calculate authoritative
   graph state or drift.
 
@@ -141,22 +141,29 @@ flowchart LR
   records terminal state.
 - `GraphService`: creates topics and pages, merges page identities, adds edges,
   and changes active focus.
-- `DriftService`: combines navigation depth with lexical similarity.
-- `ProjectService`: serializes project mutations and builds public snapshots.
-- `RecoveryJournal`: records changes before a user-selected file save.
+- `DriftService`: combines topic-tree depth with lexical similarity.
+- `ProjectService`: owns the in-memory project and its mutation strand, and
+  builds public snapshots ([ADR 0010](adr/0010-project-mutation-strand.md)).
+- `RecoveryJournal`: appends mutation deltas and periodic snapshots until the
+  user's save is acknowledged.
 - `SseHub`: publishes ordered job and project events.
 
 ## Default Search Behavior
 
-- Engines: balanced `google,bing,duckduckgo`.
-- Language: `EN`.
+- Engines: tiered cascade, main `google`, secondary `bing,duckduckgo`,
+  backup `baidu,yandex,ecosia` ([ADR 0011](adr/0011-engine-tiers-and-languages.md)).
+- Mode: `balanced`.
+- Languages: `["EN"]` after a fresh install; up to 3 per project.
+- Extraction size limit: 2 MiB.
 - Region: unset unless the user configures one.
 - Organic result limit: 10.
 - Topic suggestion limit: 5.
 - Expansion: user-triggered only.
 - Page extraction: user-triggered only.
 
-Engines, locale, limits, graph density, and OpenSERP base URL are configurable.
+Engine tiers, languages, region, limits, graph density, and extraction size
+are configurable globally and per project. The OpenSERP base URL is
+configured at startup through `WEBV_OPENSERP_BASE_URL`.
 
 ## Graph Rules
 
@@ -178,9 +185,12 @@ The default drift score is:
 drift = 100 * (0.6 * hops / (hops + 3) + 0.4 * (1 - similarity))
 ```
 
-- `hops` is navigation depth from the immutable origin topic.
-- `similarity` is produced by the `RelevanceScorer` port.
-- V1 uses Unicode tokens plus character n-grams through `LexicalScorer`.
+- `hops` is the topic's depth in the `parentTopicId` tree from the immutable
+  origin ([ADR 0013](adr/0013-drift-hops-are-tree-depth.md)).
+- `similarity` compares the topic with the origin and is produced by the
+  `RelevanceScorer` port.
+- V1 implements the port with `LexicalScorer` (Unicode tokens plus character
+  n-grams).
 - The UI displays the score, hop count, and score breakdown.
 - Re-rooting does not reset drift.
 
@@ -192,8 +202,14 @@ drift = 100 * (0.6 * hops / (hops + 3) + 0.4 * (1 - similarity))
   user-selected project files.
 - A container supplies application data through `XDG_DATA_HOME=/var/lib/webv`;
   Compose persists that directory in the `webv-data` volume.
-- Extracted Markdown is embedded in the project.
-- Successful mutations are journaled; all writes are atomic.
+- Extracted Markdown is embedded in the portable project; live snapshots omit
+  it and the UI reads it per page.
+- The open project lives in service memory. Every applied mutation is
+  journaled as a delta; the service's own file writes are atomic. There is no
+  other server-side project store
+  ([ADR 0009](adr/0009-live-project-state-and-recovery.md)).
+- First-party code reports failures as values
+  ([ADR 0012](adr/0012-error-values.md)).
 
 The canonical data model is defined in
 [project-format.md](project-format.md).
@@ -204,9 +220,12 @@ The canonical data model is defined in
 - Container images bind `0.0.0.0` only inside the container and publish the port
   to host loopback by default. The internal bind does not broaden the host
   security boundary.
-- A random startup secret establishes an authenticated local session.
-- REST and SSE requests require that session, except the read-only
-  `/api/health` route.
+- A random, single-use startup secret (valid 300 seconds) establishes an
+  authenticated local session through `/api/session/launch`.
+- REST and SSE requests require that session, except `/api/health` and the
+  launch route.
+- Requests with an unexpected `Host` header are rejected, which blocks DNS
+  rebinding. Outbound search-provider calls are unaffected.
 - CORS remains same-origin only.
 - The API exposes no arbitrary filesystem paths.
 - Remote container access remains out of scope. It requires an explicit host,

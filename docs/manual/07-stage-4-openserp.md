@@ -130,10 +130,14 @@ Keep URL encoding in one helper. Do not concatenate unescaped user text.
 ### Test Contract
 
 - Query text is URL-encoded exactly once.
-- Engine names are joined in the configured order.
+- One request is built per engine tier step and language; engine names within
+  a tier step are joined in tier order
+  ([ADR 0011](../adr/0011-engine-tiers-and-languages.md)).
 - `mode=balanced` is explicit when the project selects it.
-- Null language and region are omitted.
-- Empty string is handled according to one documented policy.
+- Each request carries exactly one language from the project's `languages`.
+- A null region is omitted.
+- Empty or whitespace-only search text is rejected with `validation_error`
+  before transport.
 - Limits are validated before transport.
 - Result limits stay within the contract range.
 - Timeout comes from configuration.
@@ -155,8 +159,9 @@ struct OpenSerpSearchEnvelope {
 };
 ```
 
-Use `nlohmann::json` in the DTO parser. Catch parse exceptions at the adapter
-boundary and convert them to `openserp_failed`.
+Use `nlohmann::json` in the DTO parser with its non-throwing parse
+(`allow_exceptions = false`) and checked field access. Malformed input becomes
+an `openserp_failed` error value ([ADR 0012](../adr/0012-error-values.md)).
 
 Create focused mapper functions:
 
@@ -170,14 +175,16 @@ std::vector<SerpTopicFeature> mapSerpFeatures(
 
 ### Code Steps
 
-1. Parse JSON with duplicate-key detection if the JSON library supports it.
+1. Parse JSON without exceptions. Duplicate-key handling for upstream
+   responses follows the result of the open nlohmann-json research ticket.
 2. Validate the top-level object shape.
 3. Map organic results into domain page results.
 4. Preserve engine, rank, title, URL/display URL, domain, and optional snippet.
 5. Map structured people-also-ask or related features into topic candidates.
 6. Put AI summaries and answer boxes into inspector content fields, not page
    nodes.
-7. Count unknown result types and record a warning.
+7. Ignore unknown result types, count them, and record one warning per
+   batch with the count.
 8. Do not throw out a batch because one optional snippet is missing.
 9. Return a domain `SearchBatch`; never return a DTO from the adapter.
 
@@ -188,7 +195,7 @@ std::vector<SerpTopicFeature> mapSerpFeatures(
 - Engine and absolute rank are preserved.
 - People-also-ask entries become structured suggestions.
 - AI summaries and answer features do not become page nodes.
-- Unknown result types are ignored and counted.
+- Unknown result types are ignored, counted, and reported as one warning.
 - Malformed JSON produces `openserp_failed`, not a crash.
 - A response with no organic results is a valid empty batch unless upstream
   explicitly reports failure.
@@ -214,13 +221,13 @@ struct OpenSerpError {
   OpenSerpFailureCode code;
   bool retryable;
   std::string message;
-  std::vector<EngineErrorDetail> engineErrors;
+  std::vector<EngineErrorDetail> failedEngines;
 };
 ```
 
 `ErrorMapper::toPublic()` maps this to the stable API categories from
-[api.md](../api.md). Upstream status details may stay in
-`details.engineErrors`; they must not replace the public category.
+[api.md](../api.md). Per-engine failures are reported in
+`details.failedEngines`; they must not replace the public category.
 
 ### Code Steps
 
@@ -271,8 +278,10 @@ Map extraction results to:
 
 - `complete` with Markdown and metadata.
 - `failed` for upstream or content failures.
-- `blocked` for identity or access restrictions.
-- `too_large` when the configured limit is exceeded.
+- `blocked` when the upstream site refuses access. Non-direct identities never
+  reach extraction; the API rejects them with `409 invalid_page_identity`.
+- `too_large` when the content exceeds the project's `maxExtractionBytes`
+  (default 2 MiB).
 
 ### Test Contract
 

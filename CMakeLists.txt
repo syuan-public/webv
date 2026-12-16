@@ -297,4 +297,58 @@ if(BUILD_TESTING)
       -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/build/install_smoke_test.cmake"
   )
   set_tests_properties(webv.install.smoke PROPERTIES RUN_SERIAL TRUE)
+
+  # Checks of the build and packaging files (tests/build/*_test.cmake).
+  function(webv_add_script_test name script)
+    add_test(NAME webv.build.${name}
+      COMMAND "${CMAKE_COMMAND}"
+        "-DWEBV_SOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DWEBV_WORK_DIR=${CMAKE_BINARY_DIR}/test-work/${name}"
+        ${ARGN}
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/build/${script}"
+    )
+  endfunction()
+
+  webv_add_script_test(pinned_versions pinned_versions_test.cmake)
+
+  webv_add_script_test(install_smoke_failures install_smoke_failure_test.cmake
+    "-DWEBV_BUILD_DIR=${CMAKE_BINARY_DIR}"
+    "-DWEBV_CONFIG=$<CONFIG>"
+    "-DWEBV_SMOKE_SCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/tests/build/install_smoke_test.cmake"
+    "-DWEBV_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
+    "-DWEBV_SHARED_LIBRARY_PREFIX=${CMAKE_SHARED_LIBRARY_PREFIX}"
+    "-DWEBV_SHARED_LIBRARY_SUFFIX=${CMAKE_SHARED_LIBRARY_SUFFIX}"
+  )
+
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    webv_add_script_test(exported_symbols exported_symbols_test.cmake
+      "-DWEBV_NM=${CMAKE_NM}"
+      "-DWEBV_CORE_LIBRARY=$<TARGET_FILE:webv_core>"
+    )
+
+    find_program(WEBV_PKG_CONFIG_PROGRAM pkg-config)
+    webv_add_script_test(configure_options configure_options_test.cmake
+      "-DWEBV_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+      "-DWEBV_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+      "-DWEBV_PREFIX_PATH=${CMAKE_PREFIX_PATH}"
+      "-DWEBV_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}"
+      "-DWEBV_PKG_CONFIG=${WEBV_PKG_CONFIG_PROGRAM}"
+    )
+
+    webv_add_script_test(prepare_vcpkg prepare_vcpkg_test.cmake)
+
+    find_program(WEBV_DOCKER_PROGRAM docker)
+    if(WEBV_DOCKER_PROGRAM)
+      webv_add_script_test(compose_config compose_config_test.cmake
+        "-DWEBV_DOCKER=${WEBV_DOCKER_PROGRAM}"
+      )
+      webv_add_script_test(container_image container_image_test.cmake
+        "-DWEBV_DOCKER=${WEBV_DOCKER_PROGRAM}"
+        "-DWEBV_IMAGE=webv-backend:local"
+      )
+      set_tests_properties(webv.build.container_image PROPERTIES
+        SKIP_REGULAR_EXPRESSION "SKIP: "
+      )
+    endif()
+  endif()
 endif()

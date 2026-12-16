@@ -35,8 +35,9 @@ plugin or a stable ABI.
 
 The accepted control pack describes:
 
-- No application modules or frontend application yet.
-- No accepted implementation checkpoints yet.
+- Stage 1 is in progress: the shared-library build stub (`src/core`,
+  `src/main.cpp`, `tests/build`) exists. No application modules or frontend
+  application yet.
 - No durable test fixtures yet.
 - A minimal build-stub workspace with a root `Dockerfile`,
   `docker-compose.yml`, `.dockerignore`, and the
@@ -45,7 +46,7 @@ The accepted control pack describes:
   browser-ready service until Stage 1 implements the startup-secret route.
 - A first-class native and remote Linux development path using the
   `linux-x64-gcc-debug` and `linux-x64-gcc-release` presets.
-- A clean Git repository with no commits.
+- A Git repository with an initial commit.
 - A running OpenSERP container named `serp`.
 
 This is intentional. Stage 1 replaces the build stub with the first accepted

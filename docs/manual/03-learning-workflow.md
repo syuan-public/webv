@@ -187,6 +187,10 @@ graph structures that hide which invariant changed.
 6. Run the relevant neighboring suite.
 7. Refactor only after both pass.
 
+For domain rules, including URL and page identity, this order is required, not
+optional. Take expected values from the documented contract, not from the
+current output of the code.
+
 Use the preset for the host that owns the build:
 
 ```powershell
@@ -266,6 +270,10 @@ AI review is useful after you have a plan, a test, or a diff:
 
 Give it the exact checkpoint, files, constraints, and verification command. A
 request for help should not replace your own acceptance criteria.
+
+An AI assistant must not change, delete, skip, or weaken an existing test without
+your explicit approval. Treat an edit to a test as a change to the specification:
+ask which behavior changed and why before accepting it.
 
 ## When To Slow Down
 

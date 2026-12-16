@@ -193,6 +193,15 @@ cmake --build --preset linux-x64-gcc-release
 ctest --preset linux-x64-gcc-release --output-on-failure
 ```
 
+To clean the build completely, delete the generated `out/` directory from the
+repository root, then configure again. This removes every preset's build and
+install trees. Do this after a failed configure, or after moving or copying the
+repository, because `out/` caches tool paths and absolute source paths.
+
+```bash
+rm -rf out
+```
+
 Set `WEBV_OPENSERP_BASE_URL` to the URL reachable from the remote Linux host:
 
 ```bash

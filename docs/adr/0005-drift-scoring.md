@@ -1,6 +1,6 @@
 # 0005: Drift Scoring
 
-- Status: Accepted
+- Status: Accepted; hop definition clarified by [0013](0013-drift-hops-are-tree-depth.md)
 - Date: 2026-12-04
 
 ## Context

@@ -145,6 +145,9 @@ Ask:
 - Is any function too broad?
 - Is an effect hidden in a normalizer or validator?
 - Is the test checking behavior or exact implementation?
+- Was an existing test changed, deleted, skipped, or weakened, and did I approve
+  it?
+- For a domain rule, did the test fail before the implementation was written?
 - Is a default silently chosen?
 - Is a failure hidden?
 - Can I name the owner of each rule?

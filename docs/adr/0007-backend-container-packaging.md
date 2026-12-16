@@ -1,6 +1,6 @@
 # 0007: Backend Container Packaging
 
-- Status: Accepted
+- Status: Accepted; dependency source superseded by [0014](0014-single-dependency-manifest-and-build-identity.md)
 - Date: 2026-12-10
 
 ## Context

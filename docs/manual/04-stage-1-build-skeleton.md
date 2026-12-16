@@ -144,6 +144,20 @@ Windows build tree or Windows `vcpkg_installed` directory to the Linux host.
   `webv_core` artifact.
 - No application feature has started.
 
+### Build And Packaging Checks
+
+The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
+
+- All platforms: pinned versions and dependencies agree across the Dockerfile,
+  Compose file, and vcpkg manifest; the install smoke test fails on a bad
+  install.
+- Linux: `webv_core` exports only its public API; CMake options take effect;
+  `prepare-vcpkg.sh` handles fallback and checksum failure offline.
+- Linux with Docker: the Compose service stays loopback-only and hardened, and
+  the `webv-backend:local` image resolves its libraries and runs as uid 10001.
+  The image check is skipped when the image does not exist. It does not rebuild
+  the image, so run `docker compose build backend` first to check current code.
+
 ## Checkpoint 1.2: CLI And Health Route
 
 ### Code To Write
@@ -165,6 +179,8 @@ struct CliOptions {
   std::string bindAddress = "127.0.0.1";
   std::uint16_t port = 0;
   bool openBrowser = true;
+  bool printVersion = false;           // --version: print and exit 0
+  std::string publicBaseUrl;           // --public-base-url; empty = bound origin
 };
 
 struct ServerBinding {
@@ -188,7 +204,10 @@ guess it.
 
 ### Code Steps
 
-1. Parse `--bind`, `--port`, and `--no-browser` into `CliOptions`.
+1. Parse `--bind`, `--port`, `--no-browser`, `--public-base-url`, and
+   `--version` into `CliOptions`. `--version` prints `webv <version>` and exits
+   0 before any server setup; the install smoke test and Docker build call it
+   ([ADR 0014](../adr/0014-single-dependency-manifest-and-build-identity.md)).
 2. Make `127.0.0.1` the default bind address. The container image is the only
    checked-in configuration that selects `0.0.0.0`.
 3. Reject missing, negative, or out-of-range port values with a readable error.
@@ -309,16 +328,23 @@ Add tests for:
 
 ## Checkpoint 1.4: Local Session Boundary
 
-### Important Contract Check
+### Contract
 
-`docs/api.md` defines the behavior of the startup-secret exchange but does not
-name its concrete route. Before coding this checkpoint, confirm the exact route
-and redirect target with the user and record it in `docs/api.md`. Do not invent a
-new public endpoint inside the implementation.
+The launch route is settled in `docs/api.md` and
+[ADR 0008](../adr/0008-session-launch-and-local-hardening.md):
+
+- `GET /api/session/launch?secret=...` sets the cookie and answers `303` to `/`.
+- The startup secret is single-use and expires 300 seconds after startup.
+- With `--no-browser` the launch URL is printed once to standard output and
+  never written to a log file.
+- `Host` must match the public base URL authority or the bound loopback
+  authority; otherwise `403 forbidden`.
+- The cookie is `webv_session_<public-port>`.
+- `POST /api/session/logout` revokes the session.
 
 ### Code To Write
 
-After the route is confirmed, add:
+Add:
 
 - `src/api/session_store.h`
 - `src/api/session_store.cpp`
@@ -342,17 +368,20 @@ bool constantTimeEquals(std::string_view supplied,
 ```
 
 Generate the startup secret and session IDs with a cryptographically secure
-random source. Do not log either value.
+random source. Do not log either value. The single permitted disclosure is the
+one-time launch URL printed to standard output under `--no-browser`.
 
 ### Code Steps
 
 1. Generate the startup secret during process startup.
-2. Validate the secret only on the documented launch route.
-3. Create an opaque session ID and set it as an `HttpOnly`,
-   `SameSite=Strict`, path-limited cookie.
-4. Reject invalid or expired startup secrets without creating a session.
-5. Add middleware that checks the session cookie for protected routes.
-6. Leave `/api/health` outside the middleware.
+2. Validate the secret only on `/api/session/launch`; mark it used on first
+   success and reject it after 300 seconds.
+3. Create an opaque session ID and set it as the `HttpOnly`,
+   `SameSite=Strict`, `Path=/` cookie `webv_session_<public-port>`.
+4. Reject invalid, used, or expired startup secrets without creating a session.
+5. Add a `Host` check before routing, then middleware that checks the session
+   cookie for protected routes.
+6. Leave `/api/health` and the launch route outside the session middleware.
 7. Add one protected test route or test-only handler that returns `200` only
    after authentication.
 8. Redirect to a clean URL so the startup secret does not remain in the address
@@ -362,6 +391,9 @@ random source. Do not log either value.
 
 - Missing cookie returns `401`.
 - Invalid startup secret does not create a session.
+- A used or expired startup secret returns `401`.
+- A foreign `Host` header returns `403`.
+- Logout revokes the session.
 - Valid startup secret creates the expected cookie attributes.
 - A valid cookie reaches the protected test route.
 - Health succeeds without the cookie.
@@ -369,8 +401,7 @@ random source. Do not log either value.
 
 ### Gate
 
-Do not implement project routes until every session test passes and the launch
-route is documented.
+Do not implement project routes until every session test passes.
 
 ## Checkpoint 1.5: Backend Container Package
 
@@ -423,7 +454,8 @@ docker run --rm webv-backend:local
 ```
 
 Until the server checkpoint is implemented, the last command prints the webv
-version and exits. Its purpose here is to prove that the installed executable
+version and exits. After it lands, use
+`docker run --rm webv-backend:local --version` instead. Its purpose here is to prove that the installed executable
 and shared library load outside the build tree.
 
 ### Gate
