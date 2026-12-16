@@ -84,10 +84,10 @@ For an application boundary:
 
 ```cpp
 struct ExpandTopicCommand {
-  ProjectId projectId;
-  TopicId topicId;
-  SearchSettings settings;
-  std::uint64_t expectedProjectRevision;
+    ProjectId projectId;
+    TopicId topicId;
+    SearchSettings settings;
+    std::uint64_t expectedProjectRevision;
 };
 ```
 
@@ -95,10 +95,10 @@ For an HTTP response:
 
 ```cpp
 struct QueuedJobResponse {
-  JobId jobId;
-  ProjectId projectId;
-  TopicId topicId;
-  JobStatus status;
+    JobId jobId;
+    ProjectId projectId;
+    TopicId topicId;
+    JobStatus status;
 };
 ```
 
@@ -106,10 +106,10 @@ For a port:
 
 ```cpp
 class SearchProvider {
- public:
-  virtual ~SearchProvider() = default;
-  virtual Result<SearchBatch, SearchError> search(
-      const SearchRequest& request) = 0;
+  public:
+    virtual ~SearchProvider() = default;
+    virtual Result<SearchBatch, SearchError> search(
+            const SearchRequest& request) = 0;
 };
 ```
 
@@ -125,22 +125,22 @@ A pure function is easier to prove and reuse. Examples:
 std::optional<PageKey> resolveDirectPageKey(std::string_view url);
 DriftScore computeDrift(int hops, double similarity);
 std::vector<TopicCandidate> mergeCandidates(
-    std::span<const TopicCandidate> features,
-    std::span<const TopicCandidate> titles);
+        std::span<const TopicCandidate> features,
+        std::span<const TopicCandidate> titles);
 ```
 
 An external effect needs a clear owner:
 
 ```cpp
 class PageExtractor {
- public:
-  virtual Result<ExtractedPage, ExtractionError> extract(
-      const ExtractionRequest& request) = 0;
+  public:
+    virtual Result<ExtractedPage, ExtractionError> extract(
+            const ExtractionRequest& request) = 0;
 };
 
 class SseHub {
- public:
-  void publish(ProjectEvent event);
+  public:
+    void publish(ProjectEvent event);
 };
 ```
 

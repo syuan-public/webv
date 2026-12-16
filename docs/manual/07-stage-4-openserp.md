@@ -66,24 +66,24 @@ Define a narrow transport interface:
 
 ```cpp
 struct HttpRequest {
-  std::string method;
-  std::string url;
-  std::vector<std::pair<std::string, std::string>> headers;
-  std::optional<std::string> body;
-  std::chrono::milliseconds timeout;
+    std::string method;
+    std::string url;
+    std::vector<std::pair<std::string, std::string>> headers;
+    std::optional<std::string> body;
+    std::chrono::milliseconds timeout;
 };
 
 struct HttpResponse {
-  int statusCode;
-  std::string contentType;
-  std::string body;
+    int statusCode;
+    std::string contentType;
+    std::string body;
 };
 
 class HttpTransport {
- public:
-  virtual ~HttpTransport() = default;
-  virtual Result<HttpResponse, TransportError> send(
-      const HttpRequest& request) = 0;
+  public:
+    virtual ~HttpTransport() = default;
+    virtual Result<HttpResponse, TransportError> send(
+            const HttpRequest& request) = 0;
 };
 ```
 
@@ -116,13 +116,13 @@ Create a pure builder that returns a URL or a structured request:
 
 ```cpp
 struct BuiltSearchRequest {
-  std::string pathAndQuery;
-  std::chrono::milliseconds timeout;
+    std::string pathAndQuery;
+    std::chrono::milliseconds timeout;
 };
 
 Result<BuiltSearchRequest, OpenSerpError> buildSearchRequest(
-    const SearchRequest& request,
-    const OpenSerpConfig& config);
+        const SearchRequest& request,
+        const OpenSerpConfig& config);
 ```
 
 Keep URL encoding in one helper. Do not concatenate unescaped user text.
@@ -151,11 +151,11 @@ Define private DTOs for only the fields webv consumes:
 
 ```cpp
 struct OpenSerpSearchEnvelope {
-  std::optional<OpenSerpQuery> query;
-  std::optional<OpenSerpMeta> meta;
-  std::vector<OpenSerpResultDto> results;
-  std::optional<OpenSerpFeaturesDto> features;
-  std::vector<OpenSerpEngineErrorDto> engineErrors;
+    std::optional<OpenSerpQuery> query;
+    std::optional<OpenSerpMeta> meta;
+    std::vector<OpenSerpResultDto> results;
+    std::optional<OpenSerpFeaturesDto> features;
+    std::vector<OpenSerpEngineErrorDto> engineErrors;
 };
 ```
 
@@ -168,9 +168,9 @@ Create focused mapper functions:
 ```cpp
 SearchBatch mapSearchEnvelope(const OpenSerpSearchEnvelope& envelope);
 std::vector<SearchPageResult> mapOrganicResults(
-    std::span<const OpenSerpResultDto> results);
+        std::span<const OpenSerpResultDto> results);
 std::vector<SerpTopicFeature> mapSerpFeatures(
-    const OpenSerpFeaturesDto& features);
+        const OpenSerpFeaturesDto& features);
 ```
 
 ### Code Steps
@@ -208,20 +208,20 @@ Map transport, status, and response errors into one internal taxonomy:
 
 ```cpp
 enum class OpenSerpFailureCode {
-  unavailable,
-  timeout,
-  unauthorized,
-  rateLimited,
-  malformedResponse,
-  upstreamError,
-  cancelled,
+    unavailable,
+    timeout,
+    unauthorized,
+    rateLimited,
+    malformedResponse,
+    upstreamError,
+    cancelled,
 };
 
 struct OpenSerpError {
-  OpenSerpFailureCode code;
-  bool retryable;
-  std::string message;
-  std::vector<EngineErrorDetail> failedEngines;
+    OpenSerpFailureCode code;
+    bool retryable;
+    std::string message;
+    std::vector<EngineErrorDetail> failedEngines;
 };
 ```
 
@@ -264,9 +264,9 @@ Implement:
 
 ```cpp
 class OpenSerpPageExtractor final : public PageExtractor {
- public:
-  Result<ExtractedPage, ExtractionError> extract(
-      const ExtractionRequest& request) override;
+  public:
+    Result<ExtractedPage, ExtractionError> extract(
+            const ExtractionRequest& request) override;
 };
 ```
 
@@ -374,8 +374,8 @@ not direct network exposure, and it makes no TLS claim.
 $text = [uri]::EscapeDataString('openserp github')
 $json = Invoke-RestMethod -Uri "http://127.0.0.1:7000/google/search?text=$text&limit=10" -TimeoutSec 90
 $json.results |
-  Where-Object { $_.url -match '/goto' } |
-  Select-Object -First 3 rank,title,domain,url
+    Where-Object { $_.url -match '/goto' } |
+    Select-Object -First 3 rank,title,domain,url
 ```
 
 Expected webv behavior:

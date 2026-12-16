@@ -79,10 +79,10 @@ struct JobIdTag;
 
 template <typename Tag>
 class Id {
- public:
-  explicit Id(std::string value);
-  const std::string& value() const;
-  bool empty() const;
+  public:
+    explicit Id(std::string value);
+    const std::string& value() const;
+    bool empty() const;
 };
 
 using ProjectId = Id<ProjectIdTag>;
@@ -97,9 +97,9 @@ Define time as an injected port:
 
 ```cpp
 class Clock {
- public:
-  virtual ~Clock() = default;
-  virtual std::chrono::system_clock::time_point now() const = 0;
+  public:
+    virtual ~Clock() = default;
+    virtual std::chrono::system_clock::time_point now() const = 0;
 };
 ```
 
@@ -115,7 +115,7 @@ Provide parse functions that return an error for unknown strings:
 
 ```cpp
 Result<TopicProvenanceKind, ValidationError> parseProvenanceKind(
-    std::string_view value);
+        std::string_view value);
 ```
 
 Do not silently fall back to an origin, direct URL, or completed state when an
@@ -149,23 +149,23 @@ Use keyed containers internally to make uniqueness visible:
 
 ```cpp
 struct Project {
-  SchemaVersion schemaVersion;
-  ProjectId id;
-  std::string title;
-  std::chrono::system_clock::time_point createdAt;
-  std::chrono::system_clock::time_point updatedAt;
-  TopicId originTopicId;
-  TopicId activeTopicId;
-  ProjectSettings settings;
+    SchemaVersion schemaVersion;
+    ProjectId id;
+    std::string title;
+    std::chrono::system_clock::time_point createdAt;
+    std::chrono::system_clock::time_point updatedAt;
+    TopicId originTopicId;
+    TopicId activeTopicId;
+    ProjectSettings settings;
 
-  std::unordered_map<TopicId, TopicNode, IdHash> topics;
-  std::unordered_map<PageId, PageNode, IdHash> pages;
-  std::unordered_map<EdgeId, TopicEdge, IdHash> topicEdges;
-  std::unordered_map<OccurrenceId, PageOccurrence, IdHash> occurrences;
-  std::unordered_map<std::string, PageId> pageIdsByIdentityKey;
-  NavigationState navigation;
+    std::unordered_map<TopicId, TopicNode, IdHash> topics;
+    std::unordered_map<PageId, PageNode, IdHash> pages;
+    std::unordered_map<EdgeId, TopicEdge, IdHash> topicEdges;
+    std::unordered_map<OccurrenceId, PageOccurrence, IdHash> occurrences;
+    std::unordered_map<std::string, PageId> pageIdsByIdentityKey;
+    NavigationState navigation;
 
-  std::uint64_t revision = 1;
+    std::uint64_t revision = 1;
 };
 ```
 
@@ -201,22 +201,22 @@ Define domain-facing identity types:
 
 ```cpp
 enum class PageIdentityStatus {
-  direct,
-  googleRedirectFallback,
-  importedUnknown,
+    direct,
+    googleRedirectFallback,
+    importedUnknown,
 };
 
 struct PageIdentity {
-  std::string key;
-  std::optional<std::string> canonicalUrl;
-  PageIdentityStatus status;
+    std::string key;
+    std::optional<std::string> canonicalUrl;
+    PageIdentityStatus status;
 };
 
 class PageKeyResolver {
- public:
-  virtual ~PageKeyResolver() = default;
-  virtual Result<PageIdentity, IdentityError> resolve(
-      const SearchResultIdentity& result) const = 0;
+  public:
+    virtual ~PageKeyResolver() = default;
+    virtual Result<PageIdentity, IdentityError> resolve(
+            const SearchResultIdentity& result) const = 0;
 };
 ```
 
@@ -224,17 +224,17 @@ Implement the pure infrastructure helpers:
 
 ```cpp
 struct UrlParts {
-  std::string scheme;
-  std::string host;
-  std::optional<std::uint16_t> port;
-  std::string path;
-  std::string query;
-  std::string fragment;
+    std::string scheme;
+    std::string host;
+    std::optional<std::uint16_t> port;
+    std::string path;
+    std::string query;
+    std::string fragment;
 };
 
 Result<UrlParts, IdentityError> parseUrl(std::string_view value);
 Result<PageIdentity, IdentityError> canonicalizeDirectUrl(
-    const UrlParts& parts);
+        const UrlParts& parts);
 PageIdentity makeGoogleRedirectIdentity(const SearchResultIdentity& result);
 ```
 
@@ -285,35 +285,35 @@ Create one candidate type and three focused components:
 
 ```cpp
 struct TopicCandidate {
-  std::string label;
-  TopicProvenance provenance;
-  std::optional<std::string> sourceFeatureId;
+    std::string label;
+    TopicProvenance provenance;
+    std::optional<std::string> sourceFeatureId;
 };
 
 class TopicNormalizer {
- public:
-  static Result<std::string, ValidationError> normalizeLabel(
-      std::string_view label);
-  static std::vector<TopicCandidate> deduplicate(
-      std::span<const TopicCandidate> candidates);
+  public:
+    static Result<std::string, ValidationError> normalizeLabel(
+            std::string_view label);
+    static std::vector<TopicCandidate> deduplicate(
+            std::span<const TopicCandidate> candidates);
 };
 
 class CandidateExtractor {
- public:
-  static std::vector<TopicCandidate> fromFeatures(
-      std::span<const SerpTopicFeature> features,
-      TopicId sourceTopicId);
-  static std::vector<TopicCandidate> fromTitles(
-      std::span<const SearchResultTitle> results,
-      TopicId sourceTopicId);
+  public:
+    static std::vector<TopicCandidate> fromFeatures(
+            std::span<const SerpTopicFeature> features,
+            TopicId sourceTopicId);
+    static std::vector<TopicCandidate> fromTitles(
+            std::span<const SearchResultTitle> results,
+            TopicId sourceTopicId);
 };
 
 class CandidateMerger {
- public:
-  static std::vector<TopicCandidate> merge(
-      std::span<const TopicCandidate> structured,
-      std::span<const TopicCandidate> titleBased,
-      std::size_t limit);
+  public:
+    static std::vector<TopicCandidate> merge(
+            std::span<const TopicCandidate> structured,
+            std::span<const TopicCandidate> titleBased,
+            std::size_t limit);
 };
 ```
 
@@ -350,24 +350,24 @@ Create:
 
 ```cpp
 class TextNormalizer {
- public:
-  static Result<std::string, ValidationError> normalize(std::string_view text);
+  public:
+    static Result<std::string, ValidationError> normalize(std::string_view text);
 };
 
 struct SimilarityScore {
-  double value;
-  std::size_t tokenMatches;
-  std::size_t tokenCount;
-  std::size_t ngramMatches;
-  std::size_t ngramCount;
+    double value;
+    std::size_t tokenMatches;
+    std::size_t tokenCount;
+    std::size_t ngramMatches;
+    std::size_t ngramCount;
 };
 
 // Implements the RelevanceScorer port (docs/code-flow.md).
 class LexicalScorer {
- public:
-  Result<SimilarityScore, ValidationError> score(
-      std::string_view originText,
-      std::string_view topicText) const;
+  public:
+    Result<SimilarityScore, ValidationError> score(
+            std::string_view originText,
+            std::string_view topicText) const;
 };
 ```
 
@@ -406,16 +406,16 @@ Create a pure calculator with an explainable result:
 
 ```cpp
 struct DriftScore {
-  double total;
-  double hopContribution;
-  double similarityContribution;
-  int hops;
-  double similarity;
+    double total;
+    double hopContribution;
+    double similarityContribution;
+    int hops;
+    double similarity;
 };
 
 Result<DriftScore, ValidationError> computeDrift(
-    int hops,
-    double similarity);
+        int hops,
+        double similarity);
 ```
 
 Use the accepted formula:
@@ -451,26 +451,26 @@ Create a validator that returns structured findings:
 
 ```cpp
 enum class ValidationCode {
-  missingRequiredField,
-  duplicateId,
-  duplicatePageIdentity,
-  missingReference,
-  invalidOrigin,
-  invalidActiveTopic,
-  invalidNavigation,
-  invalidExtractionState,
-  unsupportedSchemaVersion,
+    missingRequiredField,
+    duplicateId,
+    duplicatePageIdentity,
+    missingReference,
+    invalidOrigin,
+    invalidActiveTopic,
+    invalidNavigation,
+    invalidExtractionState,
+    unsupportedSchemaVersion,
 };
 
 struct ValidationFinding {
-  ValidationCode code;
-  std::string path;
-  std::string message;
+    ValidationCode code;
+    std::string path;
+    std::string message;
 };
 
 struct ValidationResult {
-  std::vector<ValidationFinding> findings;
-  bool ok() const;
+    std::vector<ValidationFinding> findings;
+    bool ok() const;
 };
 
 ValidationResult validateProject(const Project& project);

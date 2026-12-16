@@ -218,9 +218,9 @@ called:
 
 ```cpp
 class BrowserLauncher {
- public:
-  virtual ~BrowserLauncher() = default;
-  virtual Result<void, LaunchError> open(std::string_view url) = 0;
+  public:
+    virtual ~BrowserLauncher() = default;
+    virtual Result<void, LaunchError> open(std::string_view url) = 0;
 };
 ```
 
@@ -326,7 +326,7 @@ docker compose logs --tail 100 backend
 $containerId = docker compose ps --all --quiet backend
 docker inspect $containerId --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}}'
 Get-NetTCPConnection -LocalPort 7080 -State Listen -ErrorAction SilentlyContinue |
-  Select-Object LocalAddress,LocalPort,State,OwningProcess
+    Select-Object LocalAddress,LocalPort,State,OwningProcess
 ```
 
 The Linux shell equivalent is:

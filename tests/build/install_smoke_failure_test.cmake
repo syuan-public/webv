@@ -1,27 +1,27 @@
 # The install smoke test must fail, with a clear reason, on a bad install.
 set(good
-  "-DWEBV_BUILD_DIR=${WEBV_BUILD_DIR}"
-  "-DWEBV_INSTALL_DIR=${WEBV_WORK_DIR}/prefix"
-  "-DWEBV_CONFIG=${WEBV_CONFIG}"
-  "-DWEBV_BINDIR=bin"
-  "-DWEBV_LIBDIR=lib"
-  "-DWEBV_EXECUTABLE_SUFFIX=${WEBV_EXECUTABLE_SUFFIX}"
-  "-DWEBV_SHARED_LIBRARY_PREFIX=${WEBV_SHARED_LIBRARY_PREFIX}"
-  "-DWEBV_SHARED_LIBRARY_SUFFIX=${WEBV_SHARED_LIBRARY_SUFFIX}"
+    "-DWEBV_BUILD_DIR=${WEBV_BUILD_DIR}"
+    "-DWEBV_INSTALL_DIR=${WEBV_WORK_DIR}/prefix"
+    "-DWEBV_CONFIG=${WEBV_CONFIG}"
+    "-DWEBV_BINDIR=bin"
+    "-DWEBV_LIBDIR=lib"
+    "-DWEBV_EXECUTABLE_SUFFIX=${WEBV_EXECUTABLE_SUFFIX}"
+    "-DWEBV_SHARED_LIBRARY_PREFIX=${WEBV_SHARED_LIBRARY_PREFIX}"
+    "-DWEBV_SHARED_LIBRARY_SUFFIX=${WEBV_SHARED_LIBRARY_SUFFIX}"
 )
 
 function(expect_failure message_regex)
-  # Later -D definitions override the good defaults.
-  execute_process(
-    COMMAND "${CMAKE_COMMAND}" ${good} ${ARGN} -P "${WEBV_SMOKE_SCRIPT}"
-    RESULT_VARIABLE result
-    OUTPUT_VARIABLE output
-    ERROR_VARIABLE error
-  )
-  if(result EQUAL 0 OR NOT "${output}${error}" MATCHES "${message_regex}")
-    message(FATAL_ERROR
-      "Expected failure '${message_regex}' for ${ARGN}, got ${result}:\n${output}${error}")
-  endif()
+    # Later -D definitions override the good defaults.
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" ${good} ${ARGN} -P "${WEBV_SMOKE_SCRIPT}"
+        RESULT_VARIABLE result
+        OUTPUT_VARIABLE output
+        ERROR_VARIABLE error
+    )
+    if(result EQUAL 0 OR NOT "${output}${error}" MATCHES "${message_regex}")
+        message(FATAL_ERROR
+            "Expected failure '${message_regex}' for ${ARGN}, got ${result}:\n${output}${error}")
+    endif()
 endfunction()
 
 file(REMOVE_RECURSE "${WEBV_WORK_DIR}")

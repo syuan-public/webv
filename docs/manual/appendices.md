@@ -31,11 +31,11 @@ Do not start with the HTTP handler when the domain rule is still undefined.
 
 ```cpp
 TEST(PageKeyResolverTest, RemovesTrackingParameters) {
-  const auto identity = resolveDirectPageKey(
-      "https://example.com/a?utm_source=test&id=7");
+    const auto identity = resolveDirectPageKey(
+            "https://example.com/a?utm_source=test&id=7");
 
-  ASSERT_TRUE(identity.has_value());
-  EXPECT_EQ(identity->key, "direct:https://example.com/a?id=7");
+    ASSERT_TRUE(identity.has_value());
+    EXPECT_EQ(identity->key, "direct:https://example.com/a?id=7");
 }
 ```
 
@@ -45,14 +45,14 @@ The test needs no server, thread, file, or wall clock.
 
 ```cpp
 TEST(ExpansionServiceTest, AppliesNoMutationWhenAllEnginesFail) {
-  MemoryProjectRepository repository(makeProjectAtRevision(4));
-  FailingSearchProvider provider;
-  ExpansionService service(repository, provider);
+    MemoryProjectRepository repository(makeProjectAtRevision(4));
+    FailingSearchProvider provider;
+    ExpansionService service(repository, provider);
 
-  const auto result = service.execute(makeExpansionCommand());
+    const auto result = service.execute(makeExpansionCommand());
 
-  ASSERT_FALSE(result.has_value());
-  EXPECT_EQ(repository.currentRevision(), 4);
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(repository.currentRevision(), 4);
 }
 ```
 
@@ -62,13 +62,13 @@ The test proves atomic failure without depending on OpenSERP.
 
 ```cpp
 TEST(HealthRouteTest, ReturnsStablePayload) {
-  TestServer server = TestServer::startOnLoopbackPortZero();
+    TestServer server = TestServer::startOnLoopbackPortZero();
 
-  const auto response = server.get("/api/health");
+    const auto response = server.get("/api/health");
 
-  EXPECT_EQ(response.status, 200);
-  EXPECT_EQ(response.json.at("status"), "ok");
-  EXPECT_EQ(response.json.at("service"), "webv");
+    EXPECT_EQ(response.status, 200);
+    EXPECT_EQ(response.json.at("status"), "ok");
+    EXPECT_EQ(response.json.at("service"), "webv");
 }
 ```
 

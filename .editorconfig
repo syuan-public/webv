@@ -1,0 +1,11 @@
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+tab_width = 4
+
+# Two spaces is the usual convention for these.
+[*.{json,yml,yaml,md,ts,tsx}]
+indent_size = 2
+tab_width = 2

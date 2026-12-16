@@ -173,21 +173,21 @@ Define a bounded journal record:
 
 ```cpp
 struct RecoveryDelta {
-  ProjectId projectId;
-  std::uint64_t projectRevision;
-  ProjectPatch patch;             // the applied mutation, not a full snapshot
-  std::chrono::system_clock::time_point writtenAt;
+    ProjectId projectId;
+    std::uint64_t projectRevision;
+    ProjectPatch patch;             // the applied mutation, not a full snapshot
+    std::chrono::system_clock::time_point writtenAt;
 };
 
 class RecoveryJournal {
- public:
-  Result<void, PersistenceError> append(const RecoveryDelta& delta);
-  Result<void, PersistenceError> writeSnapshot(
-      const ProjectSnapshot& snapshot);
-  Result<std::optional<ProjectSnapshot>, PersistenceError> restore(
-      const ProjectId& projectId) const;
-  Result<void, PersistenceError> compact(const ProjectId& projectId,
-                                         std::uint64_t savedRevision);
+  public:
+    Result<void, PersistenceError> append(const RecoveryDelta& delta);
+    Result<void, PersistenceError> writeSnapshot(
+            const ProjectSnapshot& snapshot);
+    Result<std::optional<ProjectSnapshot>, PersistenceError> restore(
+            const ProjectId& projectId) const;
+    Result<void, PersistenceError> compact(const ProjectId& projectId,
+                                           std::uint64_t savedRevision);
 };
 ```
 
@@ -293,7 +293,7 @@ On Windows PowerShell:
 
 ```powershell
 Get-NetTCPConnection -LocalPort 7311 -ErrorAction SilentlyContinue |
-  Select-Object LocalAddress,LocalPort,State,OwningProcess
+    Select-Object LocalAddress,LocalPort,State,OwningProcess
 ```
 
 On Linux:
@@ -352,7 +352,7 @@ docker inspect $containerId --format '{{.Config.User}} {{.HostConfig.ReadonlyRoo
 docker inspect $containerId --format '{{range .Mounts}}{{println .Type .Name .Destination}}{{end}}'
 docker compose exec backend sh -lc 'printf "XDG_DATA_HOME=%s\n" "$XDG_DATA_HOME"; printf "OpenSERP=%s\n" "$WEBV_OPENSERP_BASE_URL"'
 Get-NetTCPConnection -LocalPort 7080 -State Listen -ErrorAction SilentlyContinue |
-  Select-Object LocalAddress,LocalPort,State,OwningProcess
+    Select-Object LocalAddress,LocalPort,State,OwningProcess
 ```
 
 The Linux shell equivalent for inspection and the listener check is:

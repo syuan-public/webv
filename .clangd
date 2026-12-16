@@ -1,0 +1,3 @@
+# Where the CMake presets write compile_commands.json. Configure once to create it.
+CompileFlags:
+  CompilationDatabase: out/build/linux-x64-gcc-debug

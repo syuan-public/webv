@@ -4,5 +4,5 @@
 
 TEST(SharedLibraryBuild, ExportedVersionIsLinkedFromWebvCore)
 {
-  EXPECT_EQ(webv::core::version(), "0.1.0-dev");
+    EXPECT_EQ(webv::core::version(), "0.1.0-dev");
 }

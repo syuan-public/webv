@@ -160,7 +160,7 @@ Bootstrap vcpkg once, then install the manifest for the native Linux triplet:
 
 ```bash
 if [ ! -d "$HOME/vcpkg/.git" ]; then
-  git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
+    git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
 fi
 "$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
 "$HOME/vcpkg/vcpkg" install --triplet x64-linux
@@ -174,11 +174,11 @@ Keep vcpkg as the reproducible release and container source.
 
 ```bash
 sudo apt-get install -y \
-  libcpp-httplib-dev \
-  nlohmann-json3-dev \
-  libcurl4-openssl-dev \
-  libutf8proc-dev \
-  libgtest-dev
+    libcpp-httplib-dev \
+    nlohmann-json3-dev \
+    libcurl4-openssl-dev \
+    libutf8proc-dev \
+    libgtest-dev
 ```
 
 Run the native Debug and Release tracks from the repository root:
@@ -335,8 +335,8 @@ $search = Invoke-RestMethod -Uri $uri -TimeoutSec 90
 $search.query.text
 $search.meta.took_ms
 $search.results |
-  Select-Object rank,type,engine,title,domain -First 5 |
-  Format-Table -AutoSize
+    Select-Object rank,type,engine,title,domain -First 5 |
+    Format-Table -AutoSize
 ```
 
 Success conditions:

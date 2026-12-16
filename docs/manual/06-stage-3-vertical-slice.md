@@ -75,29 +75,29 @@ Define the application-facing search contract:
 
 ```cpp
 struct SearchRequest {
-  TopicId topicId;
-  std::string queryText;
-  SearchSettings settings;
+    TopicId topicId;
+    std::string queryText;
+    SearchSettings settings;
 };
 
 struct SearchWarning {
-  std::string code;
-  std::string message;
-  std::optional<std::string> engine;
+    std::string code;
+    std::string message;
+    std::optional<std::string> engine;
 };
 
 struct SearchBatch {
-  std::vector<SearchPageResult> pages;
-  std::vector<SerpTopicFeature> topicFeatures;
-  std::vector<SearchWarning> warnings;
-  std::vector<std::string> failedEngines;
+    std::vector<SearchPageResult> pages;
+    std::vector<SerpTopicFeature> topicFeatures;
+    std::vector<SearchWarning> warnings;
+    std::vector<std::string> failedEngines;
 };
 
 class SearchProvider {
- public:
-  virtual ~SearchProvider() = default;
-  virtual Result<SearchBatch, SearchError> search(
-      const SearchRequest& request) = 0;
+  public:
+    virtual ~SearchProvider() = default;
+    virtual Result<SearchBatch, SearchError> search(
+            const SearchRequest& request) = 0;
 };
 ```
 
@@ -105,12 +105,12 @@ The fake should be a test implementation:
 
 ```cpp
 class FakeSearchProvider final : public SearchProvider {
- public:
-  explicit FakeSearchProvider(std::vector<FakeSearchResponse> responses);
-  Result<SearchBatch, SearchError> search(
-      const SearchRequest& request) override;
+  public:
+    explicit FakeSearchProvider(std::vector<FakeSearchResponse> responses);
+    Result<SearchBatch, SearchError> search(
+            const SearchRequest& request) override;
 
-  const std::vector<SearchRequest>& requests() const;
+    const std::vector<SearchRequest>& requests() const;
 };
 ```
 
@@ -143,17 +143,17 @@ Add a command and a project service method:
 
 ```cpp
 struct CreateProjectCommand {
-  std::string title;
-  std::string originLabel;
-  std::string originSearchText;
-  ProjectSettings settings;
-  bool expandOrigin = false;
+    std::string title;
+    std::string originLabel;
+    std::string originSearchText;
+    ProjectSettings settings;
+    bool expandOrigin = false;
 };
 
 class ProjectService {
- public:
-  Result<ProjectSnapshot, ProjectError> createProject(
-      const CreateProjectCommand& command);
+  public:
+    Result<ProjectSnapshot, ProjectError> createProject(
+            const CreateProjectCommand& command);
 };
 ```
 
@@ -189,28 +189,28 @@ Create explicit job state and queue behavior:
 
 ```cpp
 enum class JobStatus {
-  queued,
-  running,
-  completed,
-  failed,
-  cancelled,
-  interrupted,
+    queued,
+    running,
+    completed,
+    failed,
+    cancelled,
+    interrupted,
 };
 
 struct JobRecord {
-  JobId id;
-  ProjectId projectId;
-  JobKind kind;
-  JobStatus status;
-  std::optional<PublicError> error;
-  std::chrono::system_clock::time_point createdAt;
+    JobId id;
+    ProjectId projectId;
+    JobKind kind;
+    JobStatus status;
+    std::optional<PublicError> error;
+    std::chrono::system_clock::time_point createdAt;
 };
 
 class JobService {
- public:
-  Result<QueuedJob, ProjectError> enqueue(ExpansionCommand command);
-  Result<JobRecord, ProjectError> get(JobId id) const;
-  Result<void, ProjectError> cancel(JobId id);
+  public:
+    Result<QueuedJob, ProjectError> enqueue(ExpansionCommand command);
+    Result<JobRecord, ProjectError> get(JobId id) const;
+    Result<void, ProjectError> cancel(JobId id);
 };
 ```
 
@@ -260,13 +260,13 @@ Create a declarative patch that can be validated and applied atomically:
 
 ```cpp
 struct ExpansionPatch {
-  TopicId sourceTopicId;
-  std::vector<TopicCandidate> suggestedTopics;
-  std::vector<PageCandidate> pages;
-  std::vector<OccurrenceCandidate> occurrences;
-  std::vector<TopicRelationCandidate> relations;
-  ExpansionSummary summary;
-  std::vector<SearchWarning> warnings;
+    TopicId sourceTopicId;
+    std::vector<TopicCandidate> suggestedTopics;
+    std::vector<PageCandidate> pages;
+    std::vector<OccurrenceCandidate> occurrences;
+    std::vector<TopicRelationCandidate> relations;
+    ExpansionSummary summary;
+    std::vector<SearchWarning> warnings;
 };
 ```
 
@@ -327,23 +327,23 @@ Add:
 
 ```cpp
 struct ProjectEvent {
-  std::string eventName;
-  std::string eventId;
-  ProjectId projectId;
-  std::optional<JobId> jobId;
-  std::uint64_t projectRevision;
-  nlohmann::json data;
+    std::string eventName;
+    std::string eventId;
+    ProjectId projectId;
+    std::optional<JobId> jobId;
+    std::uint64_t projectRevision;
+    nlohmann::json data;
 };
 
 class EventPublisher {
- public:
-  virtual ~EventPublisher() = default;
-  virtual void publish(ProjectEvent event) = 0;
+  public:
+    virtual ~EventPublisher() = default;
+    virtual void publish(ProjectEvent event) = 0;
 };
 
 class SseHub final : public EventPublisher {
- public:
-  void publish(ProjectEvent event) override;
+  public:
+    void publish(ProjectEvent event) override;
 };
 ```
 
@@ -382,18 +382,18 @@ Implement JSON mapping in infrastructure:
 
 ```cpp
 class JsonProjectWriter {
- public:
-  Result<std::string, ProjectError> serialize(const Project& project) const;
+  public:
+    Result<std::string, ProjectError> serialize(const Project& project) const;
 };
 
 class JsonProjectImporter {
- public:
-  Result<Project, ProjectError> parse(std::string_view json) const;
+  public:
+    Result<Project, ProjectError> parse(std::string_view json) const;
 };
 
 class SchemaMigrator {
- public:
-  Result<Project, ProjectError> migrate(Project project) const;
+  public:
+    Result<Project, ProjectError> migrate(Project project) const;
 };
 ```
 

@@ -8,16 +8,16 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
-      build-essential \
-      ca-certificates \
-      cmake \
-      curl \
-      git \
-      ninja-build \
-      pkg-config \
-      tar \
-      unzip \
-      zip \
+        build-essential \
+        ca-certificates \
+        cmake \
+        curl \
+        git \
+        ninja-build \
+        pkg-config \
+        tar \
+        unzip \
+        zip \
     && rm -rf /var/lib/apt/lists/*
 
 COPY cmake/docker/prepare-vcpkg.sh /usr/local/bin/prepare-vcpkg.sh
@@ -31,15 +31,15 @@ COPY cmake/triplets/x64-linux-static.cmake ./cmake/triplets/
 COPY vcpkg.json ./
 
 RUN /opt/vcpkg/vcpkg install --classic \
-      --triplet x64-linux-static \
-      --overlay-triplets=/src/cmake/triplets \
-      --x-install-root=/src/vcpkg_installed \
-      cpp-httplib \
-      nlohmann-json \
-      curl \
-      utf8proc \
+        --triplet x64-linux-static \
+        --overlay-triplets=/src/cmake/triplets \
+        --x-install-root=/src/vcpkg_installed \
+        cpp-httplib \
+        nlohmann-json \
+        curl \
+        utf8proc \
     && rm -rf /opt/vcpkg/downloads /opt/vcpkg/buildtrees \
-      /opt/vcpkg/packages
+        /opt/vcpkg/packages
 
 COPY . .
 
@@ -59,14 +59,14 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
-      ca-certificates \
-      curl \
-      libstdc++6 \
-      tini \
+        ca-certificates \
+        curl \
+        libstdc++6 \
+        tini \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 webv \
     && useradd --uid 10001 --gid webv --home-dir /var/lib/webv \
-      --shell /usr/sbin/nologin --no-create-home webv \
+        --shell /usr/sbin/nologin --no-create-home webv \
     && install --directory --owner webv --group webv /var/lib/webv
 
 COPY --from=build --chown=webv:webv /opt/webv /opt/webv
@@ -82,7 +82,7 @@ EXPOSE 7080
 VOLUME ["/var/lib/webv"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD curl --fail --silent --show-error http://127.0.0.1:7080/api/health > /dev/null || exit 1
+    CMD curl --fail --silent --show-error http://127.0.0.1:7080/api/health > /dev/null || exit 1
 
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/bin/tini", "--", "/opt/webv/bin/webv"]

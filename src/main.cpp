@@ -4,6 +4,6 @@
 
 int main()
 {
-  std::cout << "webv " << webv::core::version() << '\n';
-  return 0;
+    std::cout << "webv " << webv::core::version() << '\n';
+    return 0;
 }

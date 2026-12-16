@@ -176,23 +176,23 @@ Define a small public shape:
 
 ```cpp
 struct CliOptions {
-  std::string bindAddress = "127.0.0.1";
-  std::uint16_t port = 0;
-  bool openBrowser = true;
-  bool printVersion = false;           // --version: print and exit 0
-  std::string publicBaseUrl;           // --public-base-url; empty = bound origin
+    std::string bindAddress = "127.0.0.1";
+    std::uint16_t port = 0;
+    bool openBrowser = true;
+    bool printVersion = false;           // --version: print and exit 0
+    std::string publicBaseUrl;           // --public-base-url; empty = bound origin
 };
 
 struct ServerBinding {
-  std::string host;
-  std::uint16_t port;
+    std::string host;
+    std::uint16_t port;
 };
 
 class HttpServer {
- public:
-  explicit HttpServer(CliOptions options);
-  ServerBinding start();
-  void stop();
+  public:
+    explicit HttpServer(CliOptions options);
+    ServerBinding start();
+    void stop();
 };
 
 nlohmann::json makeHealthPayload();
@@ -356,11 +356,11 @@ Suggested responsibilities:
 
 ```cpp
 class SessionStore {
- public:
-  SessionId createSession(std::chrono::system_clock::time_point now);
-  bool isAuthenticated(std::string_view sessionId,
-                       std::chrono::system_clock::time_point now) const;
-  void revoke(std::string_view sessionId);
+  public:
+    SessionId createSession(std::chrono::system_clock::time_point now);
+    bool isAuthenticated(std::string_view sessionId,
+                         std::chrono::system_clock::time_point now) const;
+    void revoke(std::string_view sessionId);
 };
 
 bool constantTimeEquals(std::string_view supplied,
