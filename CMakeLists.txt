@@ -187,7 +187,7 @@ endif()
 
 add_library(webv_core SHARED
     src/core/version.cpp
-    src/core/version.h
+    src/core/version.hpp
 )
 
 set_target_properties(webv_core PROPERTIES
@@ -203,7 +203,7 @@ generate_export_header(webv_core
 )
 
 target_compile_definitions(webv_core PRIVATE
-    WEBV_VERSION_STRING=\"${PROJECT_VERSION}-dev\"
+    WEBV_VERSION_STRING=\"${PROJECT_VERSION}$<$<NOT:$<CONFIG:Release,RelWithDebInfo,MinSizeRel>>:-dev>\"
 )
 
 target_include_directories(webv_core

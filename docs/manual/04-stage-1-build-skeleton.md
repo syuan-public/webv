@@ -31,7 +31,7 @@ Add these files:
   backend image.
 - `Dockerfile`, `.dockerignore`, and `docker-compose.yml`: backend container
   build, runtime, and loopback-publishing contract.
-- `src/core/version.h` and `src/core/version.cpp`: one small exported version
+- `src/core/version.hpp` and `src/core/version.cpp`: one small exported version
   function so `webv_core` contains real shared-library code immediately.
 - `src/main.cpp`: minimal `main()` that returns success before the server code
   exists.
@@ -84,7 +84,9 @@ Create those target directories in the stage that first gives them code.
 12. Install Windows runtime dependencies into the same executable directory so
     a staged build does not depend on `vcpkg_installed`.
 13. Add a Docker build preset using the pinned vcpkg manifest and
-    `x64-linux-static` triplet. The image must install to `/opt/webv` and must
+    `x64-linux-static` triplet. The manifest is the only dependency list and
+    holds the only copy of the vcpkg commit; a new commit also needs a new
+    `VCPKG_SHA512` in the Dockerfile and Compose file. The image must install to `/opt/webv` and must
     not copy a vcpkg tree into the runtime stage.
 14. On Linux development hosts, keep vcpkg as the preferred dependency source,
     with system package fallbacks for `cpp-httplib`, `CURL`, and `utf8proc`.
@@ -113,7 +115,7 @@ cmake --preset x64-debug
 cmake --build --preset x64-debug
 ctest --preset x64-debug --output-on-failure
 cmake --install out/build/x64-debug --config Debug --prefix out/install/smoke
-& "$PWD\out\install\smoke\bin\webv.exe"
+& "$PWD\out\install\smoke\bin\webv.exe" --version
 ```
 
 On Linux or remote Linux:
@@ -125,7 +127,7 @@ cmake --preset linux-x64-gcc-debug
 cmake --build --preset linux-x64-gcc-debug
 ctest --preset linux-x64-gcc-debug --output-on-failure
 cmake --install out/build/linux-x64-gcc-debug --prefix out/install/smoke
-./out/install/smoke/bin/webv
+./out/install/smoke/bin/webv --version
 ```
 
 Use the Clang preset when that toolchain owns the Linux build. Do not copy a
@@ -148,9 +150,10 @@ Windows build tree or Windows `vcpkg_installed` directory to the Linux host.
 
 The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
 
-- All platforms: pinned versions and dependencies agree across the Dockerfile,
-  Compose file, and vcpkg manifest; the install smoke test fails on a bad
-  install.
+- All platforms: the dependency list and vcpkg commit live only in the vcpkg
+  manifest, and other pinned values agree across the Dockerfile and Compose
+  file; the install smoke test fails on a bad
+  install and never deletes a directory outside the build tree.
 - Linux: `webv_core` exports only its public API; CMake options take effect;
   `prepare-vcpkg.sh` handles fallback and checksum failure offline.
 - Linux with Docker: the Compose service stays loopback-only and hardened, and
@@ -450,13 +453,12 @@ host browser
 Set-Location 'D:\Dev_Spaces\webv'
 docker compose config --quiet
 docker compose build backend
-docker run --rm webv-backend:local
+docker run --rm webv-backend:local --version
 ```
 
-Until the server checkpoint is implemented, the last command prints the webv
-version and exits. After it lands, use
-`docker run --rm webv-backend:local --version` instead. Its purpose here is to prove that the installed executable
-and shared library load outside the build tree.
+The last command prints `webv <version>` without a `-dev` suffix and exits. Its
+purpose here is to prove that the installed executable and shared library load
+outside the build tree.
 
 ### Gate
 

@@ -1,4 +1,5 @@
-# Values repeated across Dockerfile, docker-compose.yml, and vcpkg.json must agree.
+# The dependency list and vcpkg commit live only in vcpkg.json (ADR 0014); other
+# values repeated across Dockerfile and docker-compose.yml must agree.
 file(READ "${WEBV_SOURCE_DIR}/Dockerfile" dockerfile)
 file(READ "${WEBV_SOURCE_DIR}/docker-compose.yml" compose)
 file(READ "${WEBV_SOURCE_DIR}/vcpkg.json" manifest)
@@ -16,11 +17,16 @@ function(expect_equal what left right)
     endif()
 endfunction()
 
-capture(docker_commit "${dockerfile}" "ARG VCPKG_COMMIT=([0-9a-f]+)" "VCPKG_COMMIT in Dockerfile")
-capture(compose_commit "${compose}" "VCPKG_COMMIT: *\"?([0-9a-f]+)" "VCPKG_COMMIT in compose")
 string(JSON baseline GET "${manifest}" builtin-baseline)
-expect_equal("vcpkg commit in Dockerfile and compose" "${docker_commit}" "${compose_commit}")
-expect_equal("vcpkg commit in Dockerfile and vcpkg.json" "${docker_commit}" "${baseline}")
+foreach(file_text dockerfile compose)
+    string(FIND "${${file_text}}" "${baseline}" position)
+    if(NOT position EQUAL -1)
+        message(FATAL_ERROR "The ${file_text} repeats the vcpkg commit from vcpkg.json")
+    endif()
+endforeach()
+if(NOT dockerfile MATCHES "builtin-baseline")
+    message(FATAL_ERROR "The Dockerfile does not derive the vcpkg commit from vcpkg.json")
+endif()
 capture(docker_sha "${dockerfile}" "ARG VCPKG_SHA512=([0-9a-f]+)" "VCPKG_SHA512 in Dockerfile")
 capture(compose_sha "${compose}" "VCPKG_SHA512: *\"?([0-9a-f]+)" "VCPKG_SHA512 in compose")
 expect_equal("vcpkg source checksum in Dockerfile and compose" "${docker_sha}" "${compose_sha}")
@@ -29,27 +35,11 @@ capture(docker_ubuntu "${dockerfile}" "ARG UBUNTU_VERSION=([0-9.]+)" "UBUNTU_VER
 capture(compose_ubuntu "${compose}" "UBUNTU_VERSION: *\"?([0-9.]+)" "UBUNTU_VERSION in compose")
 expect_equal("Ubuntu versions" "${docker_ubuntu}" "${compose_ubuntu}")
 
-# The image installs every manifest dependency except the test-only gtest.
-capture(install_block "${dockerfile}"
-    "vcpkg install --classic(([^\n]*\\\\\n)+)" "the vcpkg install command")
-string(REGEX REPLACE "&&.*" "" install_block "${install_block}")
-string(REGEX MATCHALL "\n +[a-z0-9][a-z0-9-]*" matches "\n${install_block}")
-set(image_dependencies)
-foreach(match IN LISTS matches)
-    string(STRIP "${match}" name)
-    list(APPEND image_dependencies "${name}")
-endforeach()
-
-set(manifest_dependencies)
-string(JSON count LENGTH "${manifest}" dependencies)
-math(EXPR last "${count} - 1")
-foreach(index RANGE ${last})
-    string(JSON name GET "${manifest}" dependencies ${index})
-    list(APPEND manifest_dependencies "${name}")
-endforeach()
-list(REMOVE_ITEM manifest_dependencies gtest)
-
-list(SORT image_dependencies)
-list(SORT manifest_dependencies)
-expect_equal("Dockerfile and vcpkg.json dependencies"
-    "${image_dependencies}" "${manifest_dependencies}")
+# The image installs from the manifest, not from its own package list.
+file(READ "${WEBV_SOURCE_DIR}/CMakePresets.json" presets)
+if(dockerfile MATCHES "--classic")
+    message(FATAL_ERROR "The Dockerfile installs packages in classic mode")
+endif()
+if(presets MATCHES "VCPKG_MANIFEST_MODE")
+    message(FATAL_ERROR "CMakePresets.json turns vcpkg manifest mode off")
+endif()
