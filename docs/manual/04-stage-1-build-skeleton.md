@@ -435,6 +435,7 @@ host browser
   -> 127.0.0.1:${WEBV_PORT:-7080}
   -> webv backend container, 0.0.0.0:7080
   -> /opt/webv/bin/webv --bind 0.0.0.0 --port 7080 --no-browser
+       --public-base-url http://127.0.0.1:${WEBV_PORT:-7080}
 ```
 
 - The runtime stage contains no compiler, vcpkg checkout, or build directory.

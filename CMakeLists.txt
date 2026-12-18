@@ -311,6 +311,10 @@ if(BUILD_TESTING)
 
     webv_add_script_test(pinned_versions pinned_versions_test.cmake)
 
+    webv_add_script_test(cli_options cli_options_test.cmake
+        "-DWEBV_EXECUTABLE=$<TARGET_FILE:webv>"
+    )
+
     webv_add_script_test(install_smoke_failures install_smoke_failure_test.cmake
         "-DWEBV_BUILD_DIR=${CMAKE_BINARY_DIR}"
         "-DWEBV_CONFIG=$<CONFIG>"

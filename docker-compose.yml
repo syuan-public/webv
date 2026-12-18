@@ -10,6 +10,14 @@ services:
       args:
         UBUNTU_VERSION: "24.04"
         VCPKG_SHA512: 69868686ebd22008b78cbb6f241d117658dd0b801280f848d71aa88ee95d5dab2f98247754e8c68bd9f6bed1196ac958f0df5fbcdcd5a25ca43053213ad530ae
+    command:
+      - --bind
+      - 0.0.0.0
+      - --port
+      - "7080"
+      - --no-browser
+      - --public-base-url
+      - http://127.0.0.1:${WEBV_PORT:-7080}
     environment:
       WEBV_OPENSERP_BASE_URL: ${WEBV_OPENSERP_BASE_URL:-http://host.docker.internal:7000}
       XDG_DATA_HOME: /var/lib/webv
