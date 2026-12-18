@@ -25,7 +25,21 @@ function(expect_failure message_regex)
 endfunction()
 
 file(REMOVE_RECURSE "${WEBV_WORK_DIR}")
-expect_failure("CMake install failed" "-DWEBV_BUILD_DIR=${WEBV_WORK_DIR}/no-build")
+expect_failure("CMake install failed"
+    "-DWEBV_BUILD_DIR=${WEBV_WORK_DIR}/no-build"
+    "-DWEBV_INSTALL_DIR=${WEBV_WORK_DIR}/no-build/prefix")
+
+# A directory outside the build tree, or the build tree itself, is never deleted.
+set(outside "${WEBV_WORK_DIR}/outside")
+file(WRITE "${outside}/keep" "keep")
+foreach(install_dir "${outside}" "${WEBV_WORK_DIR}/build/../outside" "${WEBV_WORK_DIR}/build")
+    expect_failure("outside the build tree"
+        "-DWEBV_BUILD_DIR=${WEBV_WORK_DIR}/build"
+        "-DWEBV_INSTALL_DIR=${install_dir}")
+endforeach()
+if(NOT EXISTS "${outside}/keep")
+    message(FATAL_ERROR "The smoke test deleted a directory outside the build tree")
+endif()
 expect_failure("Missing staged artifact" "-DWEBV_LIBDIR=wrong-lib")
 expect_failure("Missing staged artifact" "-DWEBV_BINDIR=wrong-bin")
 file(REMOVE_RECURSE "${WEBV_WORK_DIR}")

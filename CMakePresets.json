@@ -126,7 +126,7 @@
         "CMAKE_INSTALL_PREFIX": "/opt/webv",
         "CMAKE_PREFIX_PATH": "${sourceDir}/vcpkg_installed/x64-linux-static",
         "CMAKE_TOOLCHAIN_FILE": "/opt/vcpkg/scripts/buildsystems/vcpkg.cmake",
-        "VCPKG_MANIFEST_MODE": "OFF",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed",
         "VCPKG_TARGET_TRIPLET": "x64-linux-static",
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/triplets"
       }

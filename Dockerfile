@@ -2,7 +2,6 @@ ARG UBUNTU_VERSION=24.04
 
 FROM ubuntu:${UBUNTU_VERSION} AS build
 
-ARG VCPKG_COMMIT=0611577cb91e188502a6757f402d7ff5a7ff3af8
 ARG VCPKG_SHA512=69868686ebd22008b78cbb6f241d117658dd0b801280f848d71aa88ee95d5dab2f98247754e8c68bd9f6bed1196ac958f0df5fbcdcd5a25ca43053213ad530ae
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -22,35 +21,40 @@ RUN apt-get update \
 
 COPY cmake/docker/prepare-vcpkg.sh /usr/local/bin/prepare-vcpkg.sh
 
-RUN chmod 0755 /usr/local/bin/prepare-vcpkg.sh \
-    && /usr/local/bin/prepare-vcpkg.sh "${VCPKG_COMMIT}" "${VCPKG_SHA512}"
-
 WORKDIR /src
 
-COPY cmake/triplets/x64-linux-static.cmake ./cmake/triplets/
 COPY vcpkg.json ./
 
-RUN /opt/vcpkg/vcpkg install --classic \
+# The vcpkg commit is defined only as builtin-baseline in vcpkg.json. A new
+# baseline also needs a new VCPKG_SHA512.
+RUN chmod 0755 /usr/local/bin/prepare-vcpkg.sh \
+    && vcpkg_commit="$(sed -n 's/.*"builtin-baseline": *"\([0-9a-f]*\)".*/\1/p' vcpkg.json)" \
+    && test -n "${vcpkg_commit}" \
+    && /usr/local/bin/prepare-vcpkg.sh "${vcpkg_commit}" "${VCPKG_SHA512}"
+
+COPY cmake/triplets/x64-linux-static.cmake ./cmake/triplets/
+
+# Manifest mode: the packages come from vcpkg.json. vcpkg reads a baseline from
+# git history, which the source tarball lacks. The tree is already at that
+# commit, so the image's copy of the manifest drops the field.
+RUN sed -i '/"builtin-baseline"/d' vcpkg.json \
+    && /opt/vcpkg/vcpkg install \
         --triplet x64-linux-static \
         --overlay-triplets=/src/cmake/triplets \
         --x-install-root=/src/vcpkg_installed \
-        cpp-httplib \
-        nlohmann-json \
-        curl \
-        utf8proc \
-    && rm -rf /opt/vcpkg/downloads /opt/vcpkg/buildtrees \
-        /opt/vcpkg/packages
+    && rm -rf /opt/vcpkg/buildtrees /opt/vcpkg/packages
 
 COPY . .
 
-RUN cmake --preset docker-linux-x64-release \
+RUN sed -i '/"builtin-baseline"/d' vcpkg.json \
+    && cmake --preset docker-linux-x64-release \
     && cmake --build --preset docker-linux-x64-release \
     && cmake --install out/build/docker-linux-x64-release --prefix /opt/webv \
     && test -x /opt/webv/bin/webv \
     && find /opt/webv/lib -name 'libwebv_core.so' -print -quit | grep -q . \
     && ldd /opt/webv/bin/webv > /tmp/webv-ldd.txt \
     && ! grep -q 'not found' /tmp/webv-ldd.txt \
-    && /opt/webv/bin/webv | grep -Eq '^webv [0-9]+\.[0-9]+\.[0-9]+-dev$'
+    && /opt/webv/bin/webv --version | grep -Eq '^webv [0-9]+\.[0-9]+\.[0-9]+$'
 
 
 FROM ubuntu:${UBUNTU_VERSION} AS runtime

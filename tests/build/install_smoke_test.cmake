@@ -24,6 +24,15 @@ set(webv_core_library
     "${WEBV_SHARED_LIBRARY_PREFIX}webv_core${WEBV_SHARED_LIBRARY_SUFFIX}")
 string(JOIN "" webv_core_library ${webv_core_library})
 
+# Refuse to delete anything that is not strictly inside the build tree.
+file(REAL_PATH "${WEBV_BUILD_DIR}" build_dir)
+file(REAL_PATH "${WEBV_INSTALL_DIR}" install_dir)
+cmake_path(IS_PREFIX build_dir "${install_dir}" NORMALIZE inside_build_dir)
+if(NOT inside_build_dir OR build_dir STREQUAL install_dir)
+    message(FATAL_ERROR
+        "Refusing to remove an install directory outside the build tree: ${WEBV_INSTALL_DIR}")
+endif()
+
 file(REMOVE_RECURSE "${WEBV_INSTALL_DIR}")
 execute_process(
     COMMAND "${CMAKE_COMMAND}" --install "${WEBV_BUILD_DIR}"
@@ -45,7 +54,7 @@ foreach(staged_artifact "${webv_executable}" "${webv_core_library}")
 endforeach()
 
 execute_process(
-    COMMAND "${webv_executable}"
+    COMMAND "${webv_executable}" --version
     RESULT_VARIABLE run_result
     OUTPUT_VARIABLE run_output
     ERROR_VARIABLE run_error
@@ -56,6 +65,10 @@ if(NOT run_result EQUAL 0)
         "Staged executable failed with ${run_result}:\n${run_output}${run_error}")
 endif()
 string(STRIP "${run_output}" stripped_run_output)
-if(NOT stripped_run_output MATCHES "^webv [0-9]+\\.[0-9]+\\.[0-9]+-dev$")
+set(suffix "-dev")
+if(WEBV_CONFIG MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
+    set(suffix "")
+endif()
+if(NOT stripped_run_output MATCHES "^webv [0-9]+\\.[0-9]+\\.[0-9]+${suffix}$")
     message(FATAL_ERROR "Unexpected staged executable output: ${run_output}")
 endif()
