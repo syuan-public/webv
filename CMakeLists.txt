@@ -186,6 +186,12 @@ if(WEBV_ENABLE_COVERAGE)
 endif()
 
 add_library(webv_core SHARED
+    src/api/cli_options.cpp
+    src/api/cli_options.hpp
+    src/api/health.cpp
+    src/api/health.hpp
+    src/api/http_server.cpp
+    src/api/http_server.hpp
     src/core/version.cpp
     src/core/version.hpp
 )
@@ -222,6 +228,12 @@ target_link_libraries(webv_core
 
 webv_configure_target(webv_core)
 webv_copy_runtime_dependencies(webv_core)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(webv_core_map "${CMAKE_CURRENT_SOURCE_DIR}/cmake/webv_core.map")
+    target_link_options(webv_core PRIVATE "LINKER:--version-script=${webv_core_map}")
+    set_target_properties(webv_core PROPERTIES LINK_DEPENDS "${webv_core_map}")
+endif()
 
 get_target_property(webv_core_type webv_core TYPE)
 if(NOT webv_core_type STREQUAL "SHARED_LIBRARY")
@@ -274,8 +286,17 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/resources/web/"
 if(BUILD_TESTING)
     find_package(GTest CONFIG REQUIRED)
 
-    add_executable(webv_tests tests/build/shared_library_test.cpp)
-    target_link_libraries(webv_tests PRIVATE webv_core GTest::gtest_main)
+    add_executable(webv_tests
+        tests/build/shared_library_test.cpp
+        tests/integration/health_route_test.cpp
+    )
+    target_link_libraries(webv_tests
+        PRIVATE
+            webv_core
+            GTest::gtest_main
+            httplib::httplib
+            nlohmann_json::nlohmann_json
+    )
     webv_configure_target(webv_tests)
     webv_copy_runtime_dependencies(webv_tests)
 
@@ -312,6 +333,10 @@ if(BUILD_TESTING)
     webv_add_script_test(pinned_versions pinned_versions_test.cmake)
 
     webv_add_script_test(cli_options cli_options_test.cmake
+        "-DWEBV_EXECUTABLE=$<TARGET_FILE:webv>"
+    )
+
+    webv_add_script_test(cli_rejection cli_rejection_test.cmake
         "-DWEBV_EXECUTABLE=$<TARGET_FILE:webv>"
     )
 

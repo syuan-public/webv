@@ -25,37 +25,37 @@ Add files as the checkpoints need them:
 
 ```text
 src/domain/ports/
-  search_provider.h
-  page_extractor.h
-  project_repository.h
-  event_publisher.h
+  search_provider.hpp
+  page_extractor.hpp
+  project_repository.hpp
+  event_publisher.hpp
 
 src/application/
-  project_service.h
+  project_service.hpp
   project_service.cpp
-  graph_service.h
+  graph_service.hpp
   graph_service.cpp
-  job_service.h
+  job_service.hpp
   job_service.cpp
-  expansion_service.h
+  expansion_service.hpp
   expansion_service.cpp
-  expansion_job_runner.h
+  expansion_job_runner.hpp
   expansion_job_runner.cpp
-  event_patch_builder.h
+  event_patch_builder.hpp
   event_patch_builder.cpp
 
 src/api/
-  project_routes.h
+  project_routes.hpp
   project_routes.cpp
-  expansion_routes.h
+  expansion_routes.hpp
   expansion_routes.cpp
-  sse_hub.h
+  sse_hub.hpp
   sse_hub.cpp
 
 src/infrastructure/json/
-  json_project_writer.h
+  json_project_writer.hpp
   json_project_writer.cpp
-  json_project_importer.h
+  json_project_importer.hpp
   json_project_importer.cpp
 
 tests/application/

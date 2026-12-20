@@ -26,27 +26,27 @@ Create files only as they receive code:
 
 ```text
 src/domain/
-  ids.h
-  clock.h
-  enums.h
-  errors.h
-  project.h
-  graph.h
-  validation.h
+  ids.hpp
+  clock.hpp
+  enums.hpp
+  errors.hpp
+  project.hpp
+  graph.hpp
+  validation.hpp
   validation.cpp
-  page_identity.h
-  topic_candidate.h
-  text_normalizer.h
+  page_identity.hpp
+  topic_candidate.hpp
+  text_normalizer.hpp
   text_normalizer.cpp
-  lexical_scorer.h
+  lexical_scorer.hpp
   lexical_scorer.cpp
-  drift.h
+  drift.hpp
   drift.cpp
 
 src/infrastructure/identity/
-  url_canonicalizer.h
+  url_canonicalizer.hpp
   url_canonicalizer.cpp
-  tracking_parameter_filter.h
+  tracking_parameter_filter.hpp
   tracking_parameter_filter.cpp
 
 tests/domain/
