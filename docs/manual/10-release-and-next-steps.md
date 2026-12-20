@@ -133,8 +133,8 @@ Expected:
 - The created service container reports user `10001:10001` and
   `ReadonlyRootfs=true`.
 
-This is build and install acceptance only. The current binary is a stub, so
-container health and browser flow are not accepted until Stage 1 provides the
+This is build and install acceptance only. The service answers `/api/health`,
+but container health and browser flow are not accepted until Stage 1 provides the
 documented startup-secret route.
 
 ### Frontend
@@ -246,7 +246,7 @@ container secret or a separate authentication route.
 
 ## Checkpoint 10.4: Container Build And Install Acceptance
 
-This checkpoint is available while `webv` is still a build stub. It stops before
+This checkpoint does not depend on the startup-secret exchange. It stops before
 service startup and browser access.
 
 From the repository root:

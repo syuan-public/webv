@@ -269,11 +269,10 @@ The backend image contract is:
 - OpenSERP from `WEBV_OPENSERP_BASE_URL`, defaulting in Compose to
   `http://host.docker.internal:7000`.
 
-The health check expects `http://127.0.0.1:7080/api/health` after the service
-runtime exists. The current `webv` binary is still a build stub, so this step
-accepts image build and install evidence only. Do not treat `docker compose up`
-or a health status as browser-facing acceptance until Stage 1 implements the
-documented startup-secret flow.
+The health check expects `http://127.0.0.1:7080/api/health`, which the service
+now answers. This step still accepts image build and install evidence only. Do
+not treat `docker compose up` or a health status as browser-facing acceptance
+until Stage 1 implements the documented startup-secret flow.
 
 ## Step 2.8: Check External OpenSERP Container
 
@@ -394,7 +393,7 @@ Unexpected observations:
 | Release tests cannot find a test preset | CMake is outside the repository or the preset file is stale | Use `ctest --preset linux-x64-gcc-release --output-on-failure` |
 | `docker compose config` fails | Compose file, environment interpolation, or working directory is wrong | Run from the repository root and inspect the first reported line |
 | Backend image build cannot find the preset | Docker is using the wrong build context or CMake preset | Confirm root `Dockerfile`, `.dockerignore`, and `docker-linux-x64-release` exist |
-| Backend image is not healthy | The binary is still a stub or Stage 1 service startup is incomplete | Treat build/install as current evidence; retry health after Stage 1 |
+| Backend image is not healthy | The service failed to start or is not listening on port `7080` | Check `docker compose logs --tail 100 backend` |
 | `docker ps` shows no `serp` | Container stopped or different name | Run `docker ps -a`, then `docker start <name>` |
 | `/health` refuses connection | Port mapping or container is down | Check `docker ps` and `docker logs --tail 100 serp` |
 | Health has engines not `ready` | Engine initialization or network problem | Restart the container and repeated the health step |

@@ -419,9 +419,8 @@ Build a backend image from the same shared-library and install contract used by
 the native release. The image is Linux x64, runs as a non-root user, and exposes
 only host loopback through Compose.
 
-This checkpoint can pass while `main.cpp` is still the version stub. Browser
-readiness remains blocked until Checkpoint 1.4 defines and implements the
-startup-secret exchange.
+This checkpoint does not depend on the startup-secret exchange. Browser
+readiness remains blocked until Checkpoint 1.4 defines and implements it.
 
 ### Files
 

@@ -223,7 +223,7 @@ build, schema, and behavior changes.
 | Release test preset is missing | CMake is outside the repository or the preset file is stale | Use `ctest --preset linux-x64-gcc-release --output-on-failure` |
 | Remote Linux cannot reach OpenSERP at `127.0.0.1:7000` | `127.0.0.1` points at the remote host, not another machine | Run OpenSERP locally or set a reachable `WEBV_OPENSERP_BASE_URL` |
 | `docker compose build backend` cannot find a preset or triplet | Build context or Dockerfiles are incomplete | Confirm root `Dockerfile`, `.dockerignore`, and `docker-linux-x64-release`; rebuild from the repository root |
-| Backend image stops before health becomes ready | The binary is still a stub or Stage 1 startup is incomplete | Accept build/install evidence; retry runtime acceptance after Stage 1 |
+| Backend image stops before health becomes ready | The service failed to start or is not listening on port `7080` | Check `docker compose logs --tail 100 backend` |
 | `ReadonlyRootfs` is `false` | Compose service settings were not applied | Run `docker compose config --quiet` and inspect the backend service |
 | Backend cannot write recovery data | `XDG_DATA_HOME` or the `/var/lib/webv` volume is missing | Check `docker compose config` and the container mount list |
 | Project data disappears after container recreation | The named volume was removed or not mounted | Inspect mounts; avoid `docker compose down --volumes` unless deletion is intended |
@@ -256,8 +256,8 @@ build, schema, and behavior changes.
 
 - **API**: The HTTP and SSE contract between the browser and C++ service.
 - **Application service**: Coordinates one use case across domain ports.
-- **Build stub**: The current early executable that proves the build/install path
-  but not the service runtime or browser session flow.
+- **Build skeleton**: The Stage 1 targets and early service that prove the
+  build/install path but not the browser session flow.
 - **Canonical URL**: A normalized identity used to detect the same page.
 - **CMake install tree**: The runtime layout produced under `/opt/webv` for the
   backend image.

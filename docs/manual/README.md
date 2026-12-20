@@ -35,11 +35,12 @@ plugin or a stable ABI.
 
 The accepted control pack describes:
 
-- Stage 1 is in progress: the shared-library build stub (`src/core`,
-  `src/main.cpp`, `tests/build`) exists. No application modules or frontend
-  application yet.
+- Stage 1 is in progress: the shared-library build skeleton (`src/core`,
+  `src/main.cpp`, `tests/build`) exists, and the service parses its CLI options
+  and serves `GET /api/health`. No graph, OpenSERP, or frontend application
+  yet.
 - No durable test fixtures yet.
-- A minimal build-stub workspace with a root `Dockerfile`,
+- A minimal build workspace with a root `Dockerfile`,
   `docker-compose.yml`, `.dockerignore`, and the
   `docker-linux-x64-release` preset.
 - A Linux x64 backend image build/install path that is testable now, but not a
@@ -49,7 +50,7 @@ The accepted control pack describes:
 - A Git repository with an initial commit.
 - A running OpenSERP container named `serp`.
 
-This is intentional. Stage 1 replaces the build stub with the first accepted
+This is intentional. Stage 1 grows the build skeleton into the first accepted
 targets, source files, and tests. The manual does not ask you to scaffold future
 directories.
 
