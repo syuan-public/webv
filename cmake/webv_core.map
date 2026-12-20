@@ -1,0 +1,11 @@
+/* Only first-party symbols leave webv_core. Without this, template
+   instantiations from the standard library and from statically linked
+   dependencies are exported too. */
+{
+    global:
+        extern "C++" {
+            webv::*;
+        };
+    local:
+        *;
+};

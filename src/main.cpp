@@ -1,36 +1,63 @@
+#include "api/cli_options.hpp"
+#include "api/http_server.hpp"
 #include "core/version.hpp"
 
 #include <iostream>
-#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
+
+namespace {
+
+void printUsage(std::string_view program)
+{
+    std::cout << "Usage: " << program << " [options]\n"
+        << " --bind <address>: Address to listen on (default 127.0.0.1)\n"
+        << " --port <number>: Port to listen on (default 0, any free port)\n"
+        << " --no-browser: Do not open a browser\n"
+        << " --public-base-url <url>: Origin the browser uses to reach webv\n"
+        << " --version, -v: Show version information\n"
+        << " --help, -h: Show this help message\n";
+}
+
+int serve(const webv::api::CliOptions &options)
+{
+    webv::api::HttpServer server(options);
+    const auto started = server.start();
+    if (const auto *error = std::get_if<webv::api::StartError>(&started)) {
+        std::cerr << "webv: " << error->message << '\n';
+        return 1;
+    }
+    const auto &binding = std::get<webv::api::ServerBinding>(started);
+    std::cout << "webv " << webv::core::version() << " listening on http://" << binding.host
+              << ':' << binding.port << std::endl;
+    server.wait();
+    return 0;
+}
+
+}  // namespace
 
 int main(int argc, char *argv[])
 {
+    std::vector<std::string_view> arguments;
     for (int i = 1; i < argc; ++i) {
-        std::string arg = argv[i];
-        if (arg == "--version" || arg == "-v") {
-            std::cout << "webv " << webv::core::version() << '\n';
-            return 0;
-        }
-        if (arg == "--help" || arg == "-h") {
-            std::cout << "Usage: " << argv[0] << " [options]\n"
-                << " --version, -v: Show version information\n"
-                << " --help, -h: Show this help message\n"
-                << "\n"
-                << " --public-base-url <url>: Origin the browser uses to reach webv\n";
-            return 0;
-        }
-        if (arg == "--public-base-url") {
-            const std::string value = i + 1 < argc ? argv[i + 1] : "";
-            if (value.empty() || value.front() == '-') {
-                std::cerr << "webv: --public-base-url requires a value\n";
-                return 1;
-            }
-            // the value is unused until there is a server to apply it to
-            ++i;
-        }
+        arguments.emplace_back(argv[i]);
     }
 
-    // this stays for now as webv has no features implemented yet
-    std::cout << "webv " << webv::core::version() << '\n';
-    return 0;
+    const auto parsed = webv::api::parseCliOptions(arguments);
+    if (const auto *error = std::get_if<webv::api::CliError>(&parsed)) {
+        std::cerr << "webv: " << error->message << " (see --help)\n";
+        return 1;
+    }
+
+    const auto &options = std::get<webv::api::CliOptions>(parsed);
+    if (options.printHelp) {
+        printUsage(argv[0]);
+        return 0;
+    }
+    if (options.printVersion) {
+        std::cout << "webv " << webv::core::version() << '\n';
+        return 0;
+    }
+    return serve(options);
 }

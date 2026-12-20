@@ -167,11 +167,11 @@ The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
 
 Add:
 
-- `src/api/cli_options.h`
+- `src/api/cli_options.hpp`
 - `src/api/cli_options.cpp`
-- `src/api/http_server.h`
+- `src/api/http_server.hpp`
 - `src/api/http_server.cpp`
-- `src/api/health.h`
+- `src/api/health.hpp`
 - `src/api/health.cpp`
 - `tests/integration/health_route_test.cpp`
 
@@ -183,6 +183,7 @@ struct CliOptions {
     std::uint16_t port = 0;
     bool openBrowser = true;
     bool printVersion = false;           // --version: print and exit 0
+    bool printHelp = false;              // --help: print and exit 0
     std::string publicBaseUrl;           // --public-base-url; empty = bound origin
 };
 
@@ -194,7 +195,8 @@ struct ServerBinding {
 class HttpServer {
   public:
     explicit HttpServer(CliOptions options);
-    ServerBinding start();
+    std::variant<ServerBinding, StartError> start();
+    void wait();                         // blocks until the listener ends
     void stop();
 };
 
@@ -214,11 +216,14 @@ guess it.
 2. Make `127.0.0.1` the default bind address. The container image is the only
    checked-in configuration that selects `0.0.0.0`.
 3. Reject missing, negative, or out-of-range port values with a readable error.
+   Reject unknown options and stray arguments too: print the offending argument
+   and exit 1, so a typo is never silently ignored.
 4. Register `GET /api/health`.
 5. Keep health payload construction in `makeHealthPayload()`, not inside the
    logging, browser, or server setup code.
 6. Bind the server to the parsed address before listening.
-7. Return the bound port from startup.
+7. Return the bound port from startup. A port that is already taken is a
+   startup error; do not let two processes share it (`SO_REUSEPORT`).
 8. Route runtime startup through a composition function so tests can start a
    server without launching a browser.
 
@@ -349,9 +354,9 @@ The launch route is settled in `docs/api.md` and
 
 Add:
 
-- `src/api/session_store.h`
+- `src/api/session_store.hpp`
 - `src/api/session_store.cpp`
-- `src/api/auth_middleware.h`
+- `src/api/auth_middleware.hpp`
 - `src/api/auth_middleware.cpp`
 - `tests/integration/session_test.cpp`
 

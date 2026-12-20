@@ -21,21 +21,21 @@ Add:
 
 ```text
 src/domain/persistence/
-  journal_entry.h
-  schema_migration.h
+  journal_entry.hpp
+  schema_migration.hpp
 
 src/application/
-  recovery_service.h
+  recovery_service.hpp
   recovery_service.cpp
-  project_session_store.h
+  project_session_store.hpp
   project_session_store.cpp
 
 src/infrastructure/persistence/
-  atomic_file_writer.h
+  atomic_file_writer.hpp
   atomic_file_writer.cpp
-  recovery_journal.h
+  recovery_journal.hpp
   recovery_journal.cpp
-  project_schema_migrator.h
+  project_schema_migrator.hpp
   project_schema_migrator.cpp
 
 web/src/controllers/

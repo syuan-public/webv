@@ -23,21 +23,21 @@ Create:
 
 ```text
 src/infrastructure/openserp/
-  http_transport.h
+  http_transport.hpp
   http_transport.cpp
-  open_serp_client.h
+  open_serp_client.hpp
   open_serp_client.cpp
-  search_request_builder.h
+  search_request_builder.hpp
   search_request_builder.cpp
-  search_dto.h
+  search_dto.hpp
   search_dto.cpp
-  response_mapper.h
+  response_mapper.hpp
   response_mapper.cpp
-  error_mapper.h
+  error_mapper.hpp
   error_mapper.cpp
 
 src/infrastructure/extraction/
-  open_serp_page_extractor.h
+  open_serp_page_extractor.hpp
   open_serp_page_extractor.cpp
 
 tests/contract/openserp/
@@ -56,7 +56,7 @@ tests/fixtures/openserp/
 ```
 
 Tests at the application layer should include headers only through the port.
-`search_dto.h` must not appear in `src/application`, `src/domain`, or `src/api`.
+`search_dto.hpp` must not appear in `src/application`, `src/domain`, or `src/api`.
 
 ## Checkpoint 4.1: Transport Boundary
 

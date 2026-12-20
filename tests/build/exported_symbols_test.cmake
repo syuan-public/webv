@@ -1,6 +1,14 @@
 # webv_core must export its public API and nothing else (hidden visibility).
 # Add new public functions to the expected list deliberately.
-set(expected "webv::core::version()")
+set(expected
+    "webv::api::HttpServer::HttpServer(webv::api::CliOptions)"
+    "webv::api::HttpServer::start()"
+    "webv::api::HttpServer::stop()"
+    "webv::api::HttpServer::wait()"
+    "webv::api::HttpServer::~HttpServer()"
+    "webv::api::parseCliOptions(std::span<std::basic_string_view<char, std::char_traits<char> > const, 18446744073709551615ul>)"
+    "webv::core::version()")
+list(SORT expected)
 
 execute_process(
     COMMAND "${WEBV_NM}" -D --defined-only -C "${WEBV_CORE_LIBRARY}"
@@ -19,6 +27,8 @@ foreach(line IN LISTS lines)
     list(APPEND actual "${symbol}")
 endforeach()
 list(SORT actual)
+# nm lists each constructor and destructor variant under one name.
+list(REMOVE_DUPLICATES actual)
 
 if(NOT actual STREQUAL expected)
     message(FATAL_ERROR
