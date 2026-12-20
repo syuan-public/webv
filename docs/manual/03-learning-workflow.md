@@ -261,6 +261,10 @@ more features to compensate.
 
 ## When To Use An AI Assistant
 
+You write the tests. When a task needs one, the assistant teaches you through it
+and reviews your work, as described under Teaching Tests in
+[AGENTS.md](../../AGENTS.md).
+
 AI review is useful after you have a plan, a test, or a diff:
 
 - Ask for a layer-ownership critique.

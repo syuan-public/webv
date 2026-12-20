@@ -54,9 +54,10 @@ Before editing, an AI agent must:
 During editing, an AI agent must:
 
 1. Work on one narrow task at a time.
-2. Write or update tests before implementation when practical. For domain
-   rules, including URL and page identity, test-first is required: see the test
-   fail for the intended reason before writing the implementation.
+2. Get tests written or updated before implementation when practical, following
+   Teaching Tests below. For domain rules, including URL and page identity,
+   test-first is required: see the test fail for the intended reason before
+   writing the implementation.
 3. Do not change, delete, skip, or weaken an existing test without explicit
    user approval. State which test and why when asking.
 4. Modify only files required by the task.
@@ -71,6 +72,22 @@ After editing, an AI agent must:
 4. Update the relevant contract document if behavior intentionally changed.
 5. Explain the implemented concept and evidence in learning-manual terms when
    the change completes a manual checkpoint.
+
+## Teaching Tests
+
+The user writes all test code, in order to learn how. This covers new tests,
+changes to existing tests, and the CMake or fixture wiring a test needs.
+Whenever a task calls for a test, teach the whole process, one case at a time:
+
+1. Explain the behavior under test, the contract it comes from, and why the case
+   matters.
+2. Show where the test goes and walk through its setup, action, and assertions,
+   explaining any test framework feature as it appears. Illustrate syntax with a
+   different behavior, so the test itself is still the user's to write.
+3. Ask the user to write it, and wait.
+4. Review what they wrote: what is right, what is wrong, and why. The user makes
+   the fixes.
+5. Have the user run it, and help them read the output.
 
 ## Verification
 
