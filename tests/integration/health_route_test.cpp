@@ -10,24 +10,19 @@
 
 namespace {
 
-using webv::api::CliOptions;
-using webv::api::HttpServer;
-using webv::api::ServerBinding;
-using webv::api::StartError;
-
 class HealthRoute : public ::testing::Test {
   protected:
     void SetUp() override
     {
         const auto started = server.start();
-        ASSERT_TRUE(std::holds_alternative<ServerBinding>(started));
-        binding = std::get<ServerBinding>(started);
+        ASSERT_TRUE(std::holds_alternative<webv::api::ServerBinding>(started));
+        binding = std::get<webv::api::ServerBinding>(started);
     }
 
     void TearDown() override { server.stop(); }
 
-    HttpServer server{CliOptions{}};
-    ServerBinding binding{};
+    webv::api::HttpServer server{webv::api::CliOptions{}};
+    webv::api::ServerBinding binding{};
 };
 
 TEST_F(HealthRoute, ReportsTheSelectedLoopbackPort)
@@ -53,16 +48,16 @@ TEST_F(HealthRoute, ReturnsTheDocumentedPayload)
 
 TEST_F(HealthRoute, SecondServerCannotShareThePort)
 {
-    CliOptions options;
+    webv::api::CliOptions options;
     options.port = binding.port;
-    HttpServer second(options);
+    webv::api::HttpServer second(options);
 
-    EXPECT_TRUE(std::holds_alternative<StartError>(second.start()));
+    EXPECT_TRUE(std::holds_alternative<webv::api::StartError>(second.start()));
 }
 
 TEST_F(HealthRoute, ServerStartsOnlyOnce)
 {
-    EXPECT_TRUE(std::holds_alternative<StartError>(server.start()));
+    EXPECT_TRUE(std::holds_alternative<webv::api::StartError>(server.start()));
 }
 
 }  // namespace
