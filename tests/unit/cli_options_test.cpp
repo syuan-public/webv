@@ -8,8 +8,7 @@
 
 namespace {
 
-TEST(CliOptionsParsing, StoresResourceRoot)
-{
+TEST(CliOptionsParsing, StoresResourceRoot) {
     const std::array<std::string_view, 2> arguments{"--resource-root", "resources/dev"};
 
     const auto parsed = webv::api::parseCliOptions(arguments);

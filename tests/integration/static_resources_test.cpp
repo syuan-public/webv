@@ -14,8 +14,7 @@ namespace {
 // a file that must never be served.
 class StaticResourcesOnDisk : public ::testing::Test {
   protected:
-    void SetUp() override
-    {
+    void SetUp() override {
         base = std::filesystem::temp_directory_path()
             / ("webv-static-" + std::to_string(std::random_device{}()));
         root = base / "root";
@@ -25,8 +24,7 @@ class StaticResourcesOnDisk : public ::testing::Test {
         std::ofstream(base / "outside" / "secret.txt") << "secret";
     }
 
-    void TearDown() override
-    {
+    void TearDown() override {
         std::error_code ignored;
         std::filesystem::remove_all(base, ignored);
     }
@@ -35,8 +33,7 @@ class StaticResourcesOnDisk : public ::testing::Test {
     std::filesystem::path root;
 };
 
-TEST_F(StaticResourcesOnDisk, ReturnsNothingThroughFileLinkLeavingRoot)
-{
+TEST_F(StaticResourcesOnDisk, ReturnsNothingThroughFileLinkLeavingRoot) {
     std::error_code error;
     std::filesystem::create_symlink(base / "outside" / "secret.txt", root / "link.txt", error);
     if (error) {
@@ -47,8 +44,7 @@ TEST_F(StaticResourcesOnDisk, ReturnsNothingThroughFileLinkLeavingRoot)
     EXPECT_FALSE(resources.read("link.txt").has_value());
 }
 
-TEST_F(StaticResourcesOnDisk, ReturnsNothingThroughDirectoryLinkLeavingRoot)
-{
+TEST_F(StaticResourcesOnDisk, ReturnsNothingThroughDirectoryLinkLeavingRoot) {
     std::error_code error;
     std::filesystem::create_directory_symlink(base / "outside", root / "linked", error);
     if (error) {
@@ -60,8 +56,7 @@ TEST_F(StaticResourcesOnDisk, ReturnsNothingThroughDirectoryLinkLeavingRoot)
 }
 
 // The guard judges where a link leads, so it does not reject every link.
-TEST_F(StaticResourcesOnDisk, ReadsThroughLinkStayingInsideRoot)
-{
+TEST_F(StaticResourcesOnDisk, ReadsThroughLinkStayingInsideRoot) {
     std::error_code error;
     std::filesystem::create_symlink(root / "inside.txt", root / "alias.txt", error);
     if (error) {
@@ -72,8 +67,7 @@ TEST_F(StaticResourcesOnDisk, ReadsThroughLinkStayingInsideRoot)
     EXPECT_EQ(resources.read("alias.txt"), "inside");
 }
 
-TEST_F(StaticResourcesOnDisk, ReturnsNothingForDirectory)
-{
+TEST_F(StaticResourcesOnDisk, ReturnsNothingForDirectory) {
     const webv::infrastructure::StaticResources resources{root};
 
     EXPECT_FALSE(resources.read("nested").has_value());

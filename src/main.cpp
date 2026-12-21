@@ -9,8 +9,7 @@
 
 namespace {
 
-void printUsage(std::string_view program)
-{
+void printUsage(std::string_view program) {
     std::cout << "Usage: " << program << " [options]\n"
         << " --bind <address>: Address to listen on (default 127.0.0.1)\n"
         << " --port <number>: Port to listen on (default 0, any free port)\n"
@@ -21,8 +20,7 @@ void printUsage(std::string_view program)
         << " --help, -h: Show this help message\n";
 }
 
-int serve(const webv::api::CliOptions &options)
-{
+int serve(const webv::api::CliOptions &options) {
     webv::api::HttpServer server(options);
     const auto started = server.start();
     if (const auto *error = std::get_if<webv::api::StartError>(&started)) {
@@ -38,8 +36,7 @@ int serve(const webv::api::CliOptions &options)
 
 }  // namespace
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
     std::vector<std::string_view> arguments;
     for (int i = 1; i < argc; ++i) {
         arguments.emplace_back(argv[i]);

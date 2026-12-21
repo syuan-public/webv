@@ -12,8 +12,7 @@ namespace {
 
 class StaticPage : public ::testing::Test {
   protected:
-    void SetUp() override
-    {
+    void SetUp() override {
         const auto started = server.start();
         ASSERT_TRUE(std::holds_alternative<webv::api::ServerBinding>(started));
         binding = std::get<webv::api::ServerBinding>(started);
@@ -27,8 +26,7 @@ class StaticPage : public ::testing::Test {
     webv::api::ServerBinding binding{};
 };
 
-TEST_F(StaticPage, ServesDevelopmentPage)
-{
+TEST_F(StaticPage, ServesDevelopmentPage) {
     httplib::Client client(binding.host, binding.port);
     const auto response = client.Get("/");
 
@@ -38,8 +36,7 @@ TEST_F(StaticPage, ServesDevelopmentPage)
               std::string::npos);
 }
 
-TEST_F(StaticPage, ContainsDevelopmentShellText)
-{
+TEST_F(StaticPage, ContainsDevelopmentShellText) {
     httplib::Client client(binding.host, binding.port);
     const auto response = client.Get("/");
 
@@ -47,8 +44,7 @@ TEST_F(StaticPage, ContainsDevelopmentShellText)
     EXPECT_NE(response->body.find("webv development shell"), std::string::npos);
 }
 
-TEST_F(StaticPage, ReturnsNotFoundWhenThePageIsMissing)
-{
+TEST_F(StaticPage, ReturnsNotFoundWhenThePageIsMissing) {
     webv::api::HttpServer serverWithoutPage{webv::api::CliOptions{
         .resourceRoot = std::filesystem::path(WEBV_DEV_RESOURCE_ROOT) / "does-not-exist"
     }};
@@ -63,8 +59,7 @@ TEST_F(StaticPage, ReturnsNotFoundWhenThePageIsMissing)
     EXPECT_EQ(response->status, 404);
 }
 
-TEST(StaticResources, ReturnsNothingOutsideRoot)
-{
+TEST(StaticResources, ReturnsNothingOutsideRoot) {
     const webv::infrastructure::StaticResources resources{WEBV_DEV_RESOURCE_ROOT};
 
     const auto cmakeRelativePath = "../../CMakeLists.txt";

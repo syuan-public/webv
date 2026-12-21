@@ -11,8 +11,7 @@ namespace {
 // The file that relativePath names, only if it lies inside root once "..",
 // absolute paths and symbolic links are resolved.
 std::optional<std::filesystem::path> resolveInside(const std::filesystem::path &root,
-                                                   std::string_view relativePath)
-{
+                                                   std::string_view relativePath) {
     std::error_code rootError;
     std::error_code targetError;
     const auto base = std::filesystem::canonical(root, rootError);
@@ -31,8 +30,7 @@ std::optional<std::filesystem::path> resolveInside(const std::filesystem::path &
 
 StaticResources::StaticResources(std::filesystem::path root) : root_(std::move(root)) {}
 
-std::optional<std::string> StaticResources::read(std::string_view relativePath) const
-{
+std::optional<std::string> StaticResources::read(std::string_view relativePath) const {
     const auto path = resolveInside(root_, relativePath);
     std::error_code error;
     if (!path || !std::filesystem::is_regular_file(*path, error)) {

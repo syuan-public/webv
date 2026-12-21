@@ -4,8 +4,7 @@
 
 namespace webv::api {
 
-nlohmann::json makeHealthPayload()
-{
+nlohmann::json makeHealthPayload() {
     return {{"status", "ok"}, {"service", "webv"}, {"version", core::version()}};
 }
 

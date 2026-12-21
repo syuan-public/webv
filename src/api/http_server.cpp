@@ -16,8 +16,7 @@ namespace {
 
 // The library default adds SO_REUSEPORT, which lets a second process share the
 // port instead of failing to bind.
-void setSocketOptions(socket_t socket)
-{
+void setSocketOptions(socket_t socket) {
 #ifndef _WIN32
     const int yes = 1;
     setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
@@ -26,14 +25,12 @@ void setSocketOptions(socket_t socket)
 #endif
 }
 
-void handleHealth(const httplib::Request &, httplib::Response &response)
-{
+void handleHealth(const httplib::Request &, httplib::Response &response) {
     response.set_content(makeHealthPayload().dump(), "application/json");
 }
 
 void handleIndex(const infrastructure::StaticResources &resources,
-                 const httplib::Request &, httplib::Response &response)
-{
+                 const httplib::Request &, httplib::Response &response) {
     const auto page = resources.read("index.html");
     if (!page) {
         response.status = 404;
@@ -44,8 +41,7 @@ void handleIndex(const infrastructure::StaticResources &resources,
 
 // The catch-all of the request threads (ADR 0012).
 void handleEscapedException(const httplib::Request &, httplib::Response &response,
-                            std::exception_ptr)
-{
+                            std::exception_ptr) {
     std::cerr << "webv: internal_error while handling a request\n";
     response.status = 500;
     response.set_content(
@@ -53,8 +49,7 @@ void handleEscapedException(const httplib::Request &, httplib::Response &respons
         "application/json");
 }
 
-std::optional<std::uint16_t> bindServer(httplib::Server &server, const CliOptions &options)
-{
+std::optional<std::uint16_t> bindServer(httplib::Server &server, const CliOptions &options) {
     if (options.port == 0) {
         const int port = server.bind_to_any_port(options.bindAddress);
         if (port < 0) {
@@ -72,8 +67,7 @@ std::optional<std::uint16_t> bindServer(httplib::Server &server, const CliOption
 
 struct HttpServer::Impl {
     explicit Impl(CliOptions given)
-        : options(std::move(given)), resources(options.resourceRoot)
-    {
+        : options(std::move(given)), resources(options.resourceRoot) {
     }
 
     CliOptions options;
@@ -84,8 +78,7 @@ struct HttpServer::Impl {
 };
 
 HttpServer::HttpServer(CliOptions options)
-    : impl_(std::make_unique<Impl>(std::move(options)))
-{
+    : impl_(std::make_unique<Impl>(std::move(options))) {
     impl_->server.set_socket_options(setSocketOptions);
     impl_->server.set_exception_handler(handleEscapedException);
     impl_->server.Get("/api/health", handleHealth);
@@ -94,13 +87,11 @@ HttpServer::HttpServer(CliOptions options)
     });
 }
 
-HttpServer::~HttpServer()
-{
+HttpServer::~HttpServer() {
     stop();
 }
 
-std::variant<ServerBinding, StartError> HttpServer::start()
-{
+std::variant<ServerBinding, StartError> HttpServer::start() {
     if (impl_->started) {
         return StartError{"the server was already started"};
     }
@@ -122,15 +113,13 @@ std::variant<ServerBinding, StartError> HttpServer::start()
     return ServerBinding{impl_->options.bindAddress, *port};
 }
 
-void HttpServer::wait()
-{
+void HttpServer::wait() {
     if (impl_->listener.joinable()) {
         impl_->listener.join();
     }
 }
 
-void HttpServer::stop()
-{
+void HttpServer::stop() {
     impl_->server.stop();
     wait();
 }
