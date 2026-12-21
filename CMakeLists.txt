@@ -194,6 +194,8 @@ add_library(webv_core SHARED
     src/api/http_server.hpp
     src/core/version.cpp
     src/core/version.hpp
+    src/infrastructure/static_resources.cpp
+    src/infrastructure/static_resources.hpp
 )
 
 set_target_properties(webv_core PROPERTIES
@@ -289,7 +291,15 @@ if(BUILD_TESTING)
     add_executable(webv_tests
         tests/build/shared_library_test.cpp
         tests/integration/health_route_test.cpp
+        tests/integration/static_page_test.cpp
+        tests/integration/static_resources_test.cpp
+        tests/unit/cli_options_test.cpp
     )
+
+    target_compile_definitions(webv_tests PRIVATE
+        WEBV_DEV_RESOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/resources/dev"
+    )
+
     target_link_libraries(webv_tests
         PRIVATE
             webv_core

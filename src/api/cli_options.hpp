@@ -3,6 +3,7 @@
 #include "webv/core/export.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <span>
 #include <string>
 #include <string_view>
@@ -16,11 +17,12 @@ struct CliOptions {
     bool openBrowser = true;
     bool printVersion = false;
     bool printHelp = false;
-    std::string publicBaseUrl;  // empty = bound origin
+    std::string publicBaseUrl = "";  // empty = bound origin
+    std::filesystem::path resourceRoot = "";  // static assets directory; empty = not set
 };
 
 struct CliError {
-    std::string message;
+    std::string message = "";
 };
 
 // Takes the arguments after the program name.

@@ -185,6 +185,7 @@ struct CliOptions {
     bool printVersion = false;           // --version: print and exit 0
     bool printHelp = false;              // --help: print and exit 0
     std::string publicBaseUrl;           // --public-base-url; empty = bound origin
+    std::filesystem::path resourceRoot;  // --resource-root; empty = no static files
 };
 
 struct ServerBinding {
@@ -209,8 +210,8 @@ guess it.
 
 ### Code Steps
 
-1. Parse `--bind`, `--port`, `--no-browser`, `--public-base-url`, and
-   `--version` into `CliOptions`. `--version` prints `webv <version>` and exits
+1. Parse `--bind`, `--port`, `--no-browser`, `--public-base-url`,
+   `--resource-root`, and `--version` into `CliOptions`. `--version` prints `webv <version>` and exits
    0 before any server setup; the install smoke test and Docker build call it
    ([ADR 0014](../adr/0014-single-dependency-manifest-and-build-identity.md)).
 2. Make `127.0.0.1` the default bind address. The container image is the only
@@ -318,6 +319,8 @@ The page should:
 4. In the page, call only the relative `/api/health` URL.
 5. Return a controlled `404` for a missing resource instead of leaking an
    absolute path.
+6. Set the root with `--resource-root <dir>`. It has no default: without it,
+   `GET /` returns `404`.
 
 ### Test Contract
 
@@ -327,6 +330,17 @@ Add tests for:
 - The response contains the development shell text.
 - A missing static resource returns `404`.
 - The static handler cannot escape the configured resource root.
+
+### Verification
+
+From the repository root:
+
+```bash
+./out/build/linux-x64-gcc-debug/webv --port 7311 --no-browser --resource-root resources/dev
+```
+
+Open `http://127.0.0.1:7311/` and check that `status`, `service`, and `version`
+appear. On Windows, run `out\build\x64-debug\webv.exe` with the same options.
 
 ### Gate
 

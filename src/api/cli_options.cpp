@@ -9,7 +9,8 @@ namespace {
 
 bool takesValue(std::string_view option)
 {
-    return option == "--bind" || option == "--port" || option == "--public-base-url";
+    return option == "--bind" || option == "--port" || option == "--public-base-url"
+        || option == "--resource-root";
 }
 
 // Another option is not a value. "-1" is, so that it is reported as a bad port.
@@ -39,6 +40,8 @@ std::optional<CliError> applyValue(CliOptions &options, std::string_view option,
         options.bindAddress = value;
     } else if (option == "--public-base-url") {
         options.publicBaseUrl = value;
+    } else if (option == "--resource-root") {
+        options.resourceRoot = value;
     } else if (const auto port = parsePort(value)) {
         options.port = *port;
     } else {

@@ -17,6 +17,10 @@ if(NOT result EQUAL 0 OR NOT output MATCHES "--public-base-url <url>")
     message(FATAL_ERROR "--help does not list --public-base-url:\n${output}")
 endif()
 
+if(NOT output MATCHES "--resource-root <dir>")
+    message(FATAL_ERROR "--help does not list --resource-root:\n${output}")
+endif()
+
 # The value is consumed, so one that looks like an option is not acted on.
 run_webv(--public-base-url http://127.0.0.1:7080 --help)
 if(NOT result EQUAL 0 OR NOT output MATCHES "^Usage:")

@@ -7,7 +7,10 @@ set(expected
     "webv::api::HttpServer::wait()"
     "webv::api::HttpServer::~HttpServer()"
     "webv::api::parseCliOptions(std::span<std::basic_string_view<char, std::char_traits<char> > const, 18446744073709551615ul>)"
-    "webv::core::version()")
+    "webv::core::version()"
+    "webv::infrastructure::StaticResources::StaticResources(std::filesystem::__cxx11::path)"
+    "webv::infrastructure::StaticResources::read[abi:cxx11](std::basic_string_view<char, std::char_traits<char> >) const"
+)
 list(SORT expected)
 
 execute_process(

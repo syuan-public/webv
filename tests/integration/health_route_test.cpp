@@ -25,13 +25,13 @@ class HealthRoute : public ::testing::Test {
     webv::api::ServerBinding binding{};
 };
 
-TEST_F(HealthRoute, ReportsTheSelectedLoopbackPort)
+TEST_F(HealthRoute, ReportsSelectedLoopbackPort)
 {
     EXPECT_EQ(binding.host, "127.0.0.1");
     EXPECT_NE(binding.port, 0);
 }
 
-TEST_F(HealthRoute, ReturnsTheDocumentedPayload)
+TEST_F(HealthRoute, ReturnsDocumentedPayload)
 {
     httplib::Client client(binding.host, binding.port);
     const auto response = client.Get("/api/health");
@@ -46,7 +46,7 @@ TEST_F(HealthRoute, ReturnsTheDocumentedPayload)
     EXPECT_EQ(body, expected);
 }
 
-TEST_F(HealthRoute, SecondServerCannotShareThePort)
+TEST_F(HealthRoute, SecondServerCannotSharePort)
 {
     webv::api::CliOptions options;
     options.port = binding.port;

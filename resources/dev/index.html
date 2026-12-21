@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>webv development shell</title>
+</head>
+<body>
+  <h1>webv development shell</h1>
+
+  <dl>
+    <dt>status</dt>
+    <dd id="status">loading…</dd>
+    <dt>service</dt>
+    <dd id="service">loading…</dd>
+    <dt>version</dt>
+    <dd id="version">loading…</dd>
+  </dl>
+
+  <p id="error" role="alert" hidden></p>
+
+  <script>
+    const fields = ["status", "service", "version"];
+
+    async function showHealth() {
+      const response = await fetch("/api/health");
+      if (!response.ok) {
+        throw new Error(`the server answered HTTP ${response.status}`);
+      }
+      const health = await response.json();
+      for (const field of fields) {
+        if (typeof health[field] !== "string") {
+          throw new Error(`the response has no "${field}" value`);
+        }
+        document.getElementById(field).textContent = health[field];
+      }
+    }
+
+    showHealth().catch((error) => {
+      for (const field of fields) {
+        document.getElementById(field).textContent = "unavailable";
+      }
+      const message = document.getElementById("error");
+      message.textContent = `Health check failed: ${error.message}`;
+      message.hidden = false;
+    });
+  </script>
+</body>
+</html>

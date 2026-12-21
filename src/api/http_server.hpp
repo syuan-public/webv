@@ -11,12 +11,12 @@
 namespace webv::api {
 
 struct ServerBinding {
-    std::string host;
-    std::uint16_t port;
+    std::string host = "";
+    std::uint16_t port = 0;
 };
 
 struct StartError {
-    std::string message;
+    std::string message = "";
 };
 
 // Not thread-safe: call every member from the thread that owns the server.

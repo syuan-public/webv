@@ -16,6 +16,7 @@ void printUsage(std::string_view program)
         << " --port <number>: Port to listen on (default 0, any free port)\n"
         << " --no-browser: Do not open a browser\n"
         << " --public-base-url <url>: Origin the browser uses to reach webv\n"
+        << " --resource-root <dir>: Directory of the static files to serve\n"
         << " --version, -v: Show version information\n"
         << " --help, -h: Show this help message\n";
 }

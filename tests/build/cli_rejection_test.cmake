@@ -26,6 +26,8 @@ expect_rejected("unknown option: --nope" --help --nope)
 expect_rejected("--bind requires a value" --bind)
 expect_rejected("--port requires a value" --port)
 expect_rejected("--port requires a value" --port --no-browser)
+expect_rejected("--resource-root requires a value" --resource-root)
+expect_rejected("--resource-root requires a value" --resource-root --no-browser)
 foreach(port -1 65536 abc 80x)
     expect_rejected("--port must be a number from 0 to 65535" --port ${port})
 endforeach()
@@ -33,7 +35,7 @@ endforeach()
 # Every supported option is accepted together.
 execute_process(
     COMMAND "${WEBV_EXECUTABLE}" --bind 127.0.0.1 --port 65535 --no-browser
-        --public-base-url http://127.0.0.1:7080 --version
+        --public-base-url http://127.0.0.1:7080 --resource-root resources/dev --version
     RESULT_VARIABLE result
     OUTPUT_VARIABLE output
     ERROR_VARIABLE error
