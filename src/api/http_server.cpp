@@ -1,6 +1,7 @@
 #include "api/http_server.hpp"
 
 #include "api/health.hpp"
+#include "infrastructure/static_resources.hpp"
 
 #include <httplib.h>
 
@@ -28,6 +29,17 @@ void setSocketOptions(socket_t socket)
 void handleHealth(const httplib::Request &, httplib::Response &response)
 {
     response.set_content(makeHealthPayload().dump(), "application/json");
+}
+
+void handleIndex(const infrastructure::StaticResources &resources,
+                 const httplib::Request &, httplib::Response &response)
+{
+    const auto page = resources.read("index.html");
+    if (!page) {
+        response.status = 404;
+        return;
+    }
+    response.set_content(*page, "text/html; charset=utf-8");
 }
 
 // The catch-all of the request threads (ADR 0012).
@@ -59,18 +71,27 @@ std::optional<std::uint16_t> bindServer(httplib::Server &server, const CliOption
 }  // namespace
 
 struct HttpServer::Impl {
+    explicit Impl(CliOptions given)
+        : options(std::move(given)), resources(options.resourceRoot)
+    {
+    }
+
     CliOptions options;
+    infrastructure::StaticResources resources;
     httplib::Server server;
     std::thread listener;
     bool started = false;
 };
 
-HttpServer::HttpServer(CliOptions options) : impl_(std::make_unique<Impl>())
+HttpServer::HttpServer(CliOptions options)
+    : impl_(std::make_unique<Impl>(std::move(options)))
 {
-    impl_->options = std::move(options);
     impl_->server.set_socket_options(setSocketOptions);
     impl_->server.set_exception_handler(handleEscapedException);
     impl_->server.Get("/api/health", handleHealth);
+    impl_->server.Get("/", [this](const httplib::Request &request, httplib::Response &response) {
+        handleIndex(impl_->resources, request, response);
+    });
 }
 
 HttpServer::~HttpServer()
