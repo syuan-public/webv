@@ -10,7 +10,8 @@ acceptance flow used in development.
 
 ### Backend
 
-On Windows PowerShell:
+The release consists of the Windows bundle and the Docker image. Test both. On
+Windows PowerShell:
 
 ```powershell
 Set-Location 'D:\Dev_Spaces\webv'
@@ -19,15 +20,13 @@ cmake --build --preset x64-release
 ctest --preset x64-release --output-on-failure
 ```
 
-On native Linux:
+In Docker, where the suite always uses the Release options of the image:
 
-```bash
-cmake --preset linux-x64-gcc-release -DBUILD_TESTING=ON
-cmake --build --preset linux-x64-gcc-release
-ctest --preset linux-x64-gcc-release --output-on-failure
+```powershell
+docker compose run --rm --build tests
 ```
 
-Expected:
+Expected from both:
 
 ```text
 100% tests passed
@@ -38,8 +37,8 @@ Recorded adapter tests must still run.
 
 ### Release Install
 
-The release presets install into the repository root. Debug installs and the
-Docker image (`/opt/webv`) use their own locations.
+The Windows release preset installs into the repository root. Debug installs and
+the Docker image (`/opt/webv`) use their own locations.
 
 After the release build, on Windows PowerShell:
 
@@ -48,25 +47,18 @@ cmake --install out/build/x64-release
 .\bin\webv.exe
 ```
 
-On native Linux:
-
-```bash
-cmake --install out/build/linux-x64-gcc-release
-./bin/webv
-```
-
 Windows places `webv.exe` and `webv_core.dll` in `.\bin` and the import library
-in `.\lib`. Linux places `webv` in `./bin` and `libwebv_core.so` in `./lib`.
+in `.\lib`. The image has `bin/webv` and `lib/libwebv_core.so` under `/opt/webv`.
 Do not pass the repository root as `WEBV_INSTALL_DIR`: the install smoke test
 deletes that directory before installing.
 
-### Native Shared Runtime Bundle
+### Windows Runtime Bundle
 
 The release bundle must contain:
 
-- `webv.exe` on Windows or `bin/webv` in a Linux install tree.
-- `webv_core.dll` or the corresponding platform shared object.
-- Required dependent C++ runtime artifacts for that native platform.
+- `webv.exe`.
+- `webv_core.dll`.
+- Required dependent runtime DLLs.
 - Bundled web assets.
 
 Use the build system's install or staging rules to assemble one directory. Do
@@ -74,8 +66,7 @@ not rely on the release executable running from the build tree.
 
 Acceptance checks:
 
-- The staged executable starts with `webv_core.dll` beside it on Windows, or
-  with an equivalent explicitly configured loader path on another platform.
+- The staged executable starts with `webv_core.dll` beside it.
 - The executable and tests are built against the same `webv_core` target; the
   staged executable loads the staged `webv_core` artifact.
 - Debug and Release both resolve the expected runtime variant.
@@ -148,7 +139,7 @@ npm run test
 npm run build
 ```
 
-On Linux:
+In a Linux shell:
 
 ```bash
 cd web
@@ -247,7 +238,7 @@ container secret or a separate authentication route.
 ## Checkpoint 10.4: Container Build And Install Acceptance
 
 This checkpoint does not depend on the startup-secret exchange. It stops before
-service startup and browser access.
+browser access.
 
 From the repository root:
 
@@ -298,18 +289,11 @@ Expected:
 Stop the native service after the health check. Repeat once without `--port` and
 without `--no-browser` to verify random port selection and browser launch.
 
-The native Linux equivalent from the repository root is:
+While it runs, verify the listener in another PowerShell window:
 
-```bash
-export WEBV_OPENSERP_BASE_URL='http://127.0.0.1:7000'
-cmake --install out/build/linux-x64-gcc-release --prefix "$PWD/out/install/linux-x64-gcc-release"
-./out/install/linux-x64-gcc-release/bin/webv --no-browser --port 7311
-```
-
-In another Linux shell, verify the listener:
-
-```bash
-ss -ltnp | grep ':7311'
+```powershell
+Get-NetTCPConnection -LocalPort 7311 -State Listen |
+    Select-Object LocalAddress,LocalPort,OwningProcess
 ```
 
 The address must remain `127.0.0.1`. For browser access from another machine,
@@ -351,7 +335,7 @@ Expected:
 Stop and recreate the backend once to confirm project and recovery data return
 from the `webv-data` volume. Run the Stage 6 acceptance flow, then record:
 
-- Docker or native runtime versions, host OS, shell, and local/remote status.
+- Target (Windows or Docker), Docker version, host OS, and shell.
 - Backend image identifier.
 - OpenSERP version.
 - webv version.

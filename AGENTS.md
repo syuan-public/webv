@@ -75,15 +75,24 @@ After editing, an AI agent must:
 
 ## Verification
 
-- Use the matching platform preset for verification:
-  `ctest --preset x64-debug --output-on-failure` on Windows and
-  `ctest --preset linux-x64-gcc-debug --output-on-failure` on Linux.
-- Do not treat Visual Studio or Windows artifacts as prerequisites for Linux
-  builds, tests, or container validation.
+- The targets are the Docker image and Windows x64
+  (`docs/adr/0015-target-platforms.md`). Verify a change on both:
+  - Docker, from any host: `docker compose run --rm --build tests`.
+  - Windows: `ctest --preset x64-debug --output-on-failure`.
+- `ctest --preset linux-x64-gcc-debug --output-on-failure` on a Linux host is a
+  quick check while editing. It does not count as verification of a target.
+- When a target cannot be run from the current host, say so in the report and
+  leave it as a remaining check. Typically this is Windows.
+- Write tests to run on both targets. Limit a test to one platform only when it
+  checks something that exists only there, and say why next to the condition.
+- Do not treat Visual Studio or Windows artifacts as prerequisites for
+  container validation.
 - Run the CMake install smoke test whenever target or install rules change.
 - Build and validate the Linux backend container when Docker inputs or runtime
   dependencies change: `docker compose config --quiet` followed by
-  `docker compose build backend`.
+  `docker compose build backend`. The `webv.build.container_*` tests check the
+  built image; they run from a host with CMake and the Docker CLI, not inside
+  the `tests` container.
 - Contract tests use the fixtures in `tests/fixtures/openserp`. That directory
   is created in Stage 4 with the first recorded OpenSERP responses.
 - A live OpenSERP smoke test is opt-in and uses a configurable base URL.

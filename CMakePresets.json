@@ -130,6 +130,16 @@
         "VCPKG_TARGET_TRIPLET": "x64-linux-static",
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/triplets"
       }
+    },
+    {
+      "name": "docker-linux-x64-test",
+      "displayName": "Docker Linux x64 Release with tests (GCC, Ninja, static vcpkg)",
+      "inherits": "docker-linux-x64-release",
+      "binaryDir": "${sourceDir}/out/build/docker-linux-x64-test",
+      "cacheVariables": {
+        "BUILD_TESTING": "ON",
+        "VCPKG_MANIFEST_INSTALL": "OFF"
+      }
     }
   ],
   "buildPresets": [
@@ -164,6 +174,10 @@
     {
       "name": "docker-linux-x64-release",
       "configurePreset": "docker-linux-x64-release"
+    },
+    {
+      "name": "docker-linux-x64-test",
+      "configurePreset": "docker-linux-x64-test"
     }
   ],
   "testPresets": [
@@ -212,6 +226,13 @@
     {
       "name": "linux-x64-clang-release",
       "configurePreset": "linux-x64-clang-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "docker-linux-x64-test",
+      "configurePreset": "docker-linux-x64-test",
       "output": {
         "outputOnFailure": true
       }

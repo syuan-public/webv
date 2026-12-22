@@ -25,12 +25,13 @@ Add these files:
   `utf8proc`, and `gtest`.
 - `CMakeLists.txt`: C++20 project, executable target, test target, and
   dependency linkage.
-- `CMakePresets.json`: Debug, Release, and test presets for Windows MSVC/Ninja
-  and Linux GCC/Clang with Ninja.
+- `CMakePresets.json`: Debug, Release, and test presets for Windows MSVC/Ninja,
+  release and test presets for the Docker image, and optional Linux GCC/Clang
+  presets for development.
 - `cmake/triplets/x64-linux-static.cmake`: release triplet for the Linux
   backend image.
 - `Dockerfile`, `.dockerignore`, and `docker-compose.yml`: backend container
-  build, runtime, and loopback-publishing contract.
+  build, test, runtime, and loopback-publishing contract.
 - `src/core/version.hpp` and `src/core/version.cpp`: one small exported version
   function so `webv_core` contains real shared-library code immediately.
 - `src/main.cpp`: minimal `main()` that returns success before the server code
@@ -74,7 +75,7 @@ Create those target directories in the stage that first gives them code.
 8. Put discoverable tests in CTest with `include(CTest)` and
    `gtest_discover_tests`.
 9. Keep one consistent Ninja generator per platform. Use MSVC on Windows and
-   GCC or Clang on Linux; do not mix generator or runtime assumptions across
+   GCC in the Docker image; do not mix generator or runtime assumptions across
    Debug and Release.
 10. Keep `main.cpp` as a thin composition root. It should parse options and call
    application-owned startup code once that code exists.
@@ -88,7 +89,10 @@ Create those target directories in the stage that first gives them code.
     holds the only copy of the vcpkg commit; a new commit also needs a new
     `VCPKG_SHA512` in the Dockerfile and Compose file. The image must install to `/opt/webv` and must
     not copy a vcpkg tree into the runtime stage.
-14. On Linux development hosts, keep vcpkg as the preferred dependency source,
+14. Add a Docker `test` stage on top of the same dependency stage, and a Compose
+    service `tests` that runs it. It uses the preset `docker-linux-x64-test`,
+    which is the release preset with tests on.
+15. On Linux development hosts, keep vcpkg as the preferred dependency source,
     with system package fallbacks for `cpp-httplib`, `CURL`, and `utf8proc`.
 
 CI-oriented CMake options are opt-in so local builds stay fast:
@@ -118,24 +122,20 @@ cmake --install out/build/x64-debug --config Debug --prefix out/install/smoke
 & "$PWD\out\install\smoke\bin\webv.exe" --version
 ```
 
-On Linux or remote Linux:
+In Docker, from any host:
 
-```bash
-cd /path/to/webv
-"${VCPKG_ROOT:?Set VCPKG_ROOT to the vcpkg checkout}/vcpkg" install --triplet x64-linux
-cmake --preset linux-x64-gcc-debug
-cmake --build --preset linux-x64-gcc-debug
-ctest --preset linux-x64-gcc-debug --output-on-failure
-cmake --install out/build/linux-x64-gcc-debug --prefix out/install/smoke
-./out/install/smoke/bin/webv --version
+```powershell
+docker compose run --rm --build tests
 ```
 
-Use the Clang preset when that toolchain owns the Linux build. Do not copy a
-Windows build tree or Windows `vcpkg_installed` directory to the Linux host.
+The suite includes the install smoke test, which installs a clean tree and runs
+the staged executable. For native Linux builds while editing, see
+[Linux Without Docker](02-environment.md#linux-without-docker-optional).
 
 ### Gate
 
 - Configure succeeds from the repository root.
+- Every point below holds on Windows and in the Docker `tests` service.
 - Build succeeds with no source placeholder modules and produces the
   `webv_core` shared-library artifact.
 - CTest discovers the initial test target, and the executable and test target
@@ -148,8 +148,10 @@ Windows build tree or Windows `vcpkg_installed` directory to the Linux host.
 
 ### Build And Packaging Checks
 
-On Linux, `tests/integration/webv_process_test.cpp` also runs the built `webv`
-executable: serving, a busy port, `--bind`, and the `internal_error` response.
+`tests/integration/webv_process_test.cpp` runs the built `webv` executable on
+both targets: serving, a busy port, and `--bind`. The `internal_error` response
+is checked on Linux only, because the test relies on an address space limit.
+`tests/integration/webv_process.hpp` holds the process launcher for each system.
 
 The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
 
@@ -157,12 +159,16 @@ The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
   manifest, and other pinned values agree across the Dockerfile and Compose
   file; the install smoke test fails on a bad
   install and never deletes a directory outside the build tree.
-- Linux: `webv_core` exports only its public API; CMake options take effect;
-  `prepare-vcpkg.sh` handles fallback and checksum failure offline.
-- Linux with Docker: the Compose service stays loopback-only and hardened, and
-  the `webv-backend:local` image resolves its libraries and runs as uid 10001.
-  The image check is skipped when the image does not exist. It does not rebuild
-  the image, so run `docker compose build backend` first to check current code.
+- Linux, including the `tests` service: `webv_core` exports only its public
+  API; CMake options take effect; `prepare-vcpkg.sh` handles fallback and
+  checksum failure offline.
+- Any host with the Docker CLI, including Windows: the Compose service stays
+  loopback-only and hardened, and the `webv-backend:local` image resolves its
+  libraries, runs as uid 10001, and answers `/api/health` with a read-only root
+  and no capabilities. The image checks are skipped when the image does not
+  exist. They do not rebuild the image, so run `docker compose build backend`
+  first to check current code. The `tests` service has no Docker CLI and does
+  not include these checks.
 
 ## Checkpoint 1.2: CLI And Health Route
 
@@ -275,18 +281,17 @@ In another terminal:
 Invoke-RestMethod -Uri 'http://127.0.0.1:7311/api/health' | ConvertTo-Json
 ```
 
-Linux or remote Linux:
+Docker:
 
-```bash
-ctest --preset linux-x64-gcc-debug --output-on-failure
-./out/build/linux-x64-gcc-debug/webv --port 7311 --no-browser
+```powershell
+docker compose run --rm --build tests
+docker compose up -d --build backend
+Invoke-RestMethod -Uri 'http://127.0.0.1:7080/api/health' | ConvertTo-Json
+docker compose down
 ```
 
-In a second shell:
-
-```bash
-curl --fail --silent http://127.0.0.1:7311/api/health
-```
+In a Linux shell, use `curl --fail --silent http://127.0.0.1:7080/api/health`
+for the request.
 
 ### Gate
 
@@ -336,14 +341,15 @@ Add tests for:
 
 ### Verification
 
-From the repository root:
+Run both test suites as in Checkpoint 1.2. Then, on Windows, from the repository
+root:
 
-```bash
-./out/build/linux-x64-gcc-debug/webv --port 7311 --no-browser --resource-root resources/dev
+```powershell
+.\out\build\x64-debug\webv.exe --port 7311 --no-browser --resource-root resources/dev
 ```
 
 Open `http://127.0.0.1:7311/` and check that `status`, `service`, and `version`
-appear. On Windows, run `out\build\x64-debug\webv.exe` with the same options.
+appear. The backend image does not contain the development page.
 
 ### Gate
 
@@ -445,9 +451,12 @@ readiness remains blocked until Checkpoint 1.4 defines and implements it.
 - `.dockerignore`
 - `docker-compose.yml`
 - `cmake/triplets/x64-linux-static.cmake`
-- `CMakePresets.json` preset `docker-linux-x64-release`
+- `CMakePresets.json` presets `docker-linux-x64-release` and
+  `docker-linux-x64-test`
 - `CMakeLists.txt` install rules
 - `tests/build/install_smoke_test.cmake`
+- `tests/build/container_image_test.cmake`
+- `tests/build/container_health_test.cmake`
 
 ### Runtime Contract
 
@@ -474,13 +483,16 @@ host browser
 ```powershell
 Set-Location 'D:\Dev_Spaces\webv'
 docker compose config --quiet
+docker compose run --rm --build tests
 docker compose build backend
 docker run --rm webv-backend:local --version
+ctest --preset x64-debug -R "webv.build.(compose|container)"
 ```
 
-The last command prints `webv <version>` without a `-dev` suffix and exits. Its
+`docker run` prints `webv <version>` without a `-dev` suffix and exits. Its
 purpose here is to prove that the installed executable and shared library load
-outside the build tree.
+outside the build tree. The last command checks the Compose file and the image
+just built; it needs a configured build tree on the host.
 
 ### Gate
 
@@ -495,27 +507,24 @@ outside the build tree.
 
 ## Stage 1 Review
 
-Run the review from the host that owns the build.
+Run the review on Windows with Docker Desktop, so that one host covers both
+targets. Otherwise run the CTest line on Windows and the rest on any Docker host.
 
 ```powershell
 git status --short
 git diff --stat
 git diff
-ctest --preset x64-debug --output-on-failure
 docker compose config --quiet
+docker compose run --rm --build tests
 docker compose build backend
-```
-
-For Linux or remote Linux, replace the CTest line with:
-
-```bash
-ctest --preset linux-x64-gcc-debug --output-on-failure
+ctest --preset x64-debug --output-on-failure
 ```
 
 Commit only after:
 
 - Configure, build, and tests pass.
-- The selected Windows or Linux preset passes from its own clean build tree.
+- The `x64-debug` preset passes from a clean build tree, and the `tests` service
+  passes.
 - Health works on an explicit and ephemeral port.
 - The development page calls health successfully.
 - Authentication behavior is tested.

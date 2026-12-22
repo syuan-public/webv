@@ -499,10 +499,10 @@ Tag domain and pure-identity tests with the `domain` label:
 ctest --preset x64-debug --output-on-failure -L domain
 ```
 
-On Linux or remote Linux, use the native preset:
+In Docker:
 
-```bash
-ctest --preset linux-x64-gcc-debug --output-on-failure -L domain
+```powershell
+docker compose run --rm --build tests ctest --preset docker-linux-x64-test -L domain
 ```
 
 Expected:
@@ -516,8 +516,6 @@ Also search for forbidden dependencies:
 ```powershell
 rg -n "httplib|curl|nlohmann|fstream|filesystem|openserp|react" src/domain
 ```
-
-The same `rg` command applies on Linux; run it from the Linux checkout.
 
 The command should find no implementation dependency. A comment or port name
 can be reviewed case by case.

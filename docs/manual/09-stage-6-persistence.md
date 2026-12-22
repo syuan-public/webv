@@ -296,10 +296,10 @@ Get-NetTCPConnection -LocalPort 7311 -ErrorAction SilentlyContinue |
     Select-Object LocalAddress,LocalPort,State,OwningProcess
 ```
 
-On Linux:
+On a Linux Docker host, for the published port:
 
 ```bash
-ss -ltnp | grep ':7311'
+ss -ltnp | grep ':7080'
 ```
 
 Expected local address:
@@ -326,7 +326,7 @@ Expected local address:
 The root `Dockerfile`, `docker-compose.yml`, and `.dockerignore` define the
 backend container contract. Before the service runtime exists, verify only the
 Compose model and image build. Run the same `docker compose` commands from
-PowerShell or a Linux shell when Docker is available:
+PowerShell or a Linux shell:
 
 ```powershell
 docker compose config --quiet
@@ -393,23 +393,23 @@ From a Windows host with OpenSERP on that host:
 Invoke-RestMethod -Uri 'http://127.0.0.1:7000/health' -TimeoutSec 15
 ```
 
-From Linux, use the URL that is reachable from that host:
+From a Linux Docker host:
 
 ```bash
 curl --fail --silent --show-error "${WEBV_OPENSERP_BASE_URL:-http://127.0.0.1:7000}/health"
 ```
 
 The default Compose container reaches an OpenSERP server on its Docker host
-through `host.docker.internal:7000`. A remote Linux host cannot use
-`127.0.0.1:7000` to reach OpenSERP on another machine; run OpenSERP locally or
-set a reachable `WEBV_OPENSERP_BASE_URL`. Do not set the container value to
+through `host.docker.internal:7000`. No host can use `127.0.0.1:7000` to reach
+OpenSERP on another machine; run OpenSERP on the Docker host or set a reachable
+`WEBV_OPENSERP_BASE_URL`. Do not set the container value to
 `127.0.0.1:7000` unless OpenSERP is running inside that backend container.
 Container publication is host-loopback only and does not imply TLS or remote
 access.
 
 ## Checkpoint 6.8: Full Acceptance
 
-Run a clean end-to-end flow:
+Run a clean end-to-end flow on each target, Windows and Docker:
 
 1. Start OpenSERP.
 2. Start the release backend.
@@ -429,7 +429,7 @@ Record:
 
 - Backend and frontend versions.
 - OpenSERP version.
-- Host OS, shell, and whether the run was native, Docker, local, or remote.
+- Host OS, shell, and whether the run was native Windows or Docker.
 - Project size after save.
 - Warnings and failed engines.
 - Recovery result.
@@ -459,8 +459,8 @@ Check for:
 - Graph presets do not lose data.
 - Security checks pass.
 - Container configuration, storage, and OpenSERP addressing checks pass.
-- Native Linux Debug and Release configure/build/test checks pass when Linux is
-  used as a development host.
-- Remote Linux OpenSERP uses a reachable `WEBV_OPENSERP_BASE_URL`, not another
+- The suite passes on Windows in Debug and Release, and in the Docker `tests`
+  service.
+- `WEBV_OPENSERP_BASE_URL` is reachable from where the backend runs, not another
   machine's loopback address.
 - The complete acceptance flow succeeds.

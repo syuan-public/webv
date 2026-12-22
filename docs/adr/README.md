@@ -17,6 +17,7 @@ accepted.
 - [0012 - Errors as values](0012-error-values.md)
 - [0013 - Drift hops are topic-tree depth](0013-drift-hops-are-tree-depth.md)
 - [0014 - Single dependency manifest and build identity](0014-single-dependency-manifest-and-build-identity.md)
+- [0015 - Target platforms](0015-target-platforms.md)
 
 ## Decision Process
 

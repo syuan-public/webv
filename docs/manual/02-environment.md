@@ -5,10 +5,17 @@
 Prove that the tools needed by this project already work before creating
 application code.
 
-The Windows setup uses Windows PowerShell. The remote Linux track uses a Linux
-shell and does not depend on WSL. Docker remains a separate optional track on
-Linux. Record the host and shell with each result; do not copy Windows evidence
-to a remote Linux host.
+The project has two targets, the Docker image and Windows x64
+([ADR 0015](../adr/0015-target-platforms.md)), and both need to work before you
+continue:
+
+- Steps 2.1 to 2.6 prepare the Windows build, in Windows PowerShell.
+- Step 2.7 prepares the Docker build. Its commands are the same in PowerShell
+  and a Linux shell, and it needs no local compiler.
+- [Linux Without Docker](#linux-without-docker-optional) is an optional
+  convenience for editing on a Linux host. It proves nothing about the targets.
+
+Record the host and shell with each result.
 
 ## Step 2.1: Open The Project
 
@@ -134,112 +141,13 @@ v<major>.<minor>.<patch>
 
 Node.js 18 or newer is required. The current machine has a newer version.
 
-## Remote Linux Development Track
-
-Run these commands on the remote Linux host from the repository root. They are
-the native Linux development and test path; Docker is not required for them.
-
-```bash
-gcc --version
-g++ --version
-cmake --version
-ninja --version
-git --version
-node --version
-npm --version
-```
-
-On Ubuntu or Debian, install missing build tools with:
-
-```bash
-sudo apt-get update
-sudo apt-get install -y build-essential cmake ninja-build git curl zip unzip tar pkg-config
-```
-
-Bootstrap vcpkg once, then install the manifest for the native Linux triplet:
-
-```bash
-if [ ! -d "$HOME/vcpkg/.git" ]; then
-    git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
-fi
-"$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
-"$HOME/vcpkg/vcpkg" install --triplet x64-linux
-```
-
-For a lightweight Linux development host, the Ubuntu/Debian packages
-`libcpp-httplib-dev`, `nlohmann-json3-dev`, `libcurl4-openssl-dev`,
-`libutf8proc-dev`, `libgtest-dev`, and `pkg-config` are also supported. CMake
-uses vcpkg package configs first, then pkg-config or the built-in CURL module.
-Keep vcpkg as the reproducible release and container source.
-
-```bash
-sudo apt-get install -y \
-    libcpp-httplib-dev \
-    nlohmann-json3-dev \
-    libcurl4-openssl-dev \
-    libutf8proc-dev \
-    libgtest-dev
-```
-
-Run the native Debug and Release tracks from the repository root:
-
-```bash
-cmake --preset linux-x64-gcc-debug
-cmake --build --preset linux-x64-gcc-debug
-ctest --preset linux-x64-gcc-debug --output-on-failure
-
-cmake --preset linux-x64-gcc-release -DBUILD_TESTING=ON
-cmake --build --preset linux-x64-gcc-release
-ctest --preset linux-x64-gcc-release --output-on-failure
-```
-
-To clean the build completely, delete the generated `out/` directory from the
-repository root, then configure again. This removes every preset's build and
-install trees. Do this after a failed configure, or after moving or copying the
-repository, because `out/` caches tool paths and absolute source paths.
-
-```bash
-rm -rf out
-```
-
-Set `WEBV_OPENSERP_BASE_URL` to the URL reachable from the remote Linux host:
-
-```bash
-export WEBV_OPENSERP_BASE_URL='http://127.0.0.1:7000'
-curl --fail --silent --show-error "$WEBV_OPENSERP_BASE_URL/health"
-```
-
-Use `127.0.0.1:7000` only when OpenSERP runs on that same Linux host. A remote
-Linux host cannot use `127.0.0.1` to reach a Docker Desktop OpenSERP instance on
-another machine. In that case, run OpenSERP locally or set a reachable URL:
-
-```bash
-export WEBV_OPENSERP_BASE_URL='http://<reachable-openserp-host>:7000'
-curl --fail --silent --show-error "$WEBV_OPENSERP_BASE_URL/health"
-```
-
-### Linux Docker Option
-
-Run these only when Docker Engine and Compose are available on the Linux host:
-
-```bash
-docker version
-docker compose version
-docker compose config --quiet
-docker compose build backend
-```
-
-Native Linux build and test results remain valid when Docker is unavailable.
-The Compose default `WEBV_OPENSERP_BASE_URL=http://host.docker.internal:7000`
-means the Docker host used by that Compose invocation. It does not identify a
-Docker Desktop instance on another machine; set a reachable base URL instead.
-
-## Step 2.7: Check Docker And Backend Image
+## Step 2.7: Check Docker, The Test Image, And The Backend Image
 
 ```powershell
 docker version
 docker compose version
 docker compose config --quiet
+docker compose run --rm --build tests
 docker compose build backend
 ```
 
@@ -248,6 +156,9 @@ Expected:
 - Docker and Docker Compose v2 run from the host shell. On Windows, use Docker
   Desktop from PowerShell.
 - `docker compose config --quiet` exits successfully.
+- `docker compose run --rm --build tests` compiles the test suite inside Docker
+  and ends with `100% tests passed`. The first run also compiles the vcpkg
+  dependencies, which takes several minutes.
 - `docker compose build backend` builds `webv-backend:local` from the root
   `Dockerfile`, `docker-compose.yml`, and `.dockerignore`.
 - The Docker build uses the `docker-linux-x64-release` CMake preset and verifies
@@ -269,8 +180,12 @@ The backend image contract is:
 - OpenSERP from `WEBV_OPENSERP_BASE_URL`, defaulting in Compose to
   `http://host.docker.internal:7000`.
 
+`WEBV_OPENSERP_BASE_URL=http://host.docker.internal:7000` means the Docker host
+used by that Compose invocation. It does not identify a Docker Desktop instance
+on another machine; set a reachable base URL instead.
+
 The health check expects `http://127.0.0.1:7080/api/health`, which the service
-now answers. This step still accepts image build and install evidence only. Do
+now answers. This step accepts test, image build, and install evidence only. Do
 not treat `docker compose up` or a health status as browser-facing acceptance
 until Stage 1 implements the documented startup-secret flow.
 
@@ -381,18 +296,105 @@ Extraction mode:
 Unexpected observations:
 ```
 
+## Linux Without Docker (Optional)
+
+Use this on a local or remote Linux host for quick builds, debugging, sanitizers,
+and coverage while editing. Verify the result with the Docker `tests` service
+afterwards: the native build uses other library versions and linkage than the
+image. Run these commands from the repository root:
+
+```bash
+gcc --version
+g++ --version
+cmake --version
+ninja --version
+git --version
+node --version
+npm --version
+```
+
+On Ubuntu or Debian, install missing build tools with:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential cmake ninja-build git curl zip unzip tar pkg-config
+```
+
+Bootstrap vcpkg once, then install the manifest for the native Linux triplet:
+
+```bash
+if [ ! -d "$HOME/vcpkg/.git" ]; then
+    git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
+fi
+"$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+"$HOME/vcpkg/vcpkg" install --triplet x64-linux
+```
+
+For a lightweight Linux development host, the Ubuntu/Debian packages
+`libcpp-httplib-dev`, `nlohmann-json3-dev`, `libcurl4-openssl-dev`,
+`libutf8proc-dev`, `libgtest-dev`, and `pkg-config` are also supported. CMake
+uses vcpkg package configs first, then pkg-config or the built-in CURL module.
+The Windows and Docker builds always use vcpkg.
+
+```bash
+sudo apt-get install -y \
+    libcpp-httplib-dev \
+    nlohmann-json3-dev \
+    libcurl4-openssl-dev \
+    libutf8proc-dev \
+    libgtest-dev
+```
+
+Run the native Debug and Release tracks from the repository root:
+
+```bash
+cmake --preset linux-x64-gcc-debug
+cmake --build --preset linux-x64-gcc-debug
+ctest --preset linux-x64-gcc-debug --output-on-failure
+
+cmake --preset linux-x64-gcc-release -DBUILD_TESTING=ON
+cmake --build --preset linux-x64-gcc-release
+ctest --preset linux-x64-gcc-release --output-on-failure
+```
+
+To clean the build completely, delete the generated `out/` directory from the
+repository root, then configure again. This removes every preset's build and
+install trees. Do this after a failed configure, or after moving or copying the
+repository, because `out/` caches tool paths and absolute source paths.
+
+```bash
+rm -rf out
+```
+
+Set `WEBV_OPENSERP_BASE_URL` to the URL reachable from this host:
+
+```bash
+export WEBV_OPENSERP_BASE_URL='http://127.0.0.1:7000'
+curl --fail --silent --show-error "$WEBV_OPENSERP_BASE_URL/health"
+```
+
+Use `127.0.0.1:7000` only when OpenSERP runs on that same Linux host. A remote
+Linux host cannot use `127.0.0.1` to reach a Docker Desktop OpenSERP instance on
+another machine. In that case, run OpenSERP locally or set a reachable URL:
+
+```bash
+export WEBV_OPENSERP_BASE_URL='http://<reachable-openserp-host>:7000'
+curl --fail --silent --show-error "$WEBV_OPENSERP_BASE_URL/health"
+```
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Docker is unavailable in the selected shell | Docker integration differs by environment | On Windows use PowerShell; on Linux use the Docker host shell if Docker is installed |
-| Remote Linux cannot find `gcc`, `g++`, `cmake`, or `ninja` | Native Linux toolchain is incomplete | Install the Ubuntu/Debian build packages shown in the remote Linux track |
+| Docker is unavailable in the selected shell | Docker integration differs by environment | On Windows use PowerShell with Docker Desktop; on Linux use the Docker host shell |
+| Linux cannot find `gcc`, `g++`, `cmake`, or `ninja` | Native Linux toolchain is incomplete | Install the packages in Linux Without Docker, or use the Docker `tests` service |
 | vcpkg manifest install fails on Linux | vcpkg bootstrap or `x64-linux` install is incomplete | Re-run bootstrap, then run `"$HOME/vcpkg/vcpkg" install --triplet x64-linux` from the repository root |
 | CMake cannot find `httplib`, `CURL`, or `utf8proc` on Linux | The chosen Linux package source is incomplete | Install the distro packages above or use the vcpkg `x64-linux` manifest |
-| Remote Linux OpenSERP health is refused | `127.0.0.1` points at the remote Linux host, not another machine | Run OpenSERP locally or set `WEBV_OPENSERP_BASE_URL` to a reachable host |
-| Release tests cannot find a test preset | CMake is outside the repository or the preset file is stale | Use `ctest --preset linux-x64-gcc-release --output-on-failure` |
+| OpenSERP health is refused although it runs on another machine | `127.0.0.1` always means the current host | Run OpenSERP locally or set `WEBV_OPENSERP_BASE_URL` to a reachable host |
+| Release tests cannot find a test preset | CMake is outside the repository or the preset file is stale | Use `ctest --preset x64-release --output-on-failure` on Windows |
 | `docker compose config` fails | Compose file, environment interpolation, or working directory is wrong | Run from the repository root and inspect the first reported line |
 | Backend image build cannot find the preset | Docker is using the wrong build context or CMake preset | Confirm root `Dockerfile`, `.dockerignore`, and `docker-linux-x64-release` exist |
+| The `tests` container reports an old result | The image was not rebuilt after an edit | Keep `--build` in `docker compose run --rm --build tests` |
 | Backend image is not healthy | The service failed to start or is not listening on port `7080` | Check `docker compose logs --tail 100 backend` |
 | `docker ps` shows no `serp` | Container stopped or different name | Run `docker ps -a`, then `docker start <name>` |
 | `/health` refuses connection | Port mapping or container is down | Check `docker ps` and `docker logs --tail 100 serp` |
@@ -404,24 +406,25 @@ Unexpected observations:
 
 ## Gate
 
-On Windows, do not continue until:
+Do not continue until both targets are ready.
+
+Windows:
 
 - Visual Studio, CMake, Ninja, and the compiler are found.
 - vcpkg runs.
 - Node and npm run.
+
+Docker:
+
 - `docker compose config --quiet` succeeds.
+- `docker compose run --rm --build tests` passes.
 - `docker compose build backend` completes its install-tree and loader checks.
+
+OpenSERP:
+
 - OpenSERP reports healthy.
 - The live search returns at least one organic result.
 - The live extraction returns content from `example.com`.
 
-On remote Linux, do not continue until:
-
-- `gcc`, `g++`, CMake, Ninja, Git, Node, and npm run on the remote host.
-- vcpkg bootstraps and installs the `x64-linux` manifest.
-- `cmake --preset linux-x64-gcc-debug`, its build command, and its test preset
-  succeed on the remote host.
-- The Release configure, build, and `ctest --preset linux-x64-gcc-release`
-  command succeed.
-- `WEBV_OPENSERP_BASE_URL` points to OpenSERP reachable from that host.
-- Docker/Compose checks pass only if the optional Linux Docker track is used.
+Linux Without Docker has no gate. If you use it, `cmake`, build, and `ctest` with
+the `linux-x64-gcc-debug` preset should succeed on that host.

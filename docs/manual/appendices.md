@@ -216,12 +216,13 @@ build, schema, and behavior changes.
 
 | Symptom | Meaning | First action |
 | --- | --- | --- |
-| `docker` missing on Windows | Command ran in the wrong shell | Use Windows PowerShell; on native Linux use the host shell when Docker is installed |
-| Remote Linux cannot find `gcc`, `g++`, CMake, or Ninja | Native toolchain is incomplete | Install Ubuntu/Debian build packages from Chapter 2, then rerun the version checks |
+| `docker` missing on Windows | Command ran in the wrong shell | Use Windows PowerShell with Docker Desktop running |
+| Linux host has no `gcc`, `g++`, CMake, or Ninja | The optional native toolchain is not installed | Use `docker compose run --rm --build tests`, or install the packages from Chapter 2 |
 | vcpkg does not install `x64-linux` dependencies | Bootstrap or manifest install was run from the wrong directory | Run `"$HOME/vcpkg/vcpkg" install --triplet x64-linux` from the repository root |
-| `linux-x64-gcc-debug` or its test preset is missing | CMake ran outside the repository or the preset file is stale | Run `cmake --preset linux-x64-gcc-debug` from the repository root |
-| Release test preset is missing | CMake is outside the repository or the preset file is stale | Use `ctest --preset linux-x64-gcc-release --output-on-failure` |
-| Remote Linux cannot reach OpenSERP at `127.0.0.1:7000` | `127.0.0.1` points at the remote host, not another machine | Run OpenSERP locally or set a reachable `WEBV_OPENSERP_BASE_URL` |
+| A configure or test preset is missing | CMake ran outside the repository, or the preset belongs to another host system | Run `cmake --list-presets=all` from the repository root |
+| Release test preset is missing | CMake is outside the repository or the preset file is stale | Use `ctest --preset x64-release --output-on-failure` |
+| A test passes on Linux but fails in the `tests` service | The image uses static vcpkg libraries and Release options | Trust the service; reproduce with `docker compose run --rm --build tests` |
+| OpenSERP on another machine is unreachable at `127.0.0.1:7000` | `127.0.0.1` is the machine that runs webv | Run OpenSERP on that machine or set a reachable `WEBV_OPENSERP_BASE_URL` |
 | `docker compose build backend` cannot find a preset or triplet | Build context or Dockerfiles are incomplete | Confirm root `Dockerfile`, `.dockerignore`, and `docker-linux-x64-release`; rebuild from the repository root |
 | Backend image stops before health becomes ready | The service failed to start or is not listening on port `7080` | Check `docker compose logs --tail 100 backend` |
 | `ReadonlyRootfs` is `false` | Compose service settings were not applied | Run `docker compose config --quiet` and inspect the backend service |
@@ -234,9 +235,9 @@ build, schema, and behavior changes.
 | Search times out | Engine is slow, blocked, or rate-limited | Retry; inspect OpenSERP logs and stats |
 | Search returns no results | Locale, query, engine, or upstream issue | Repeat with `limit=10` and fewer engines |
 | Extraction is a verification page | Redirect URL was treated as direct | Block extraction for fallback identity |
-| CMake cannot find compiler | Visual Studio, GCC, or the selected preset is wrong | On Windows run `vswhere`; on Linux verify `gcc`/`g++`, then use the matching preset |
-| Ninja is missing | Native build tooling is incomplete | Repair the Visual Studio C++ workload or install `ninja-build` on Linux |
-| vcpkg cannot resolve dependency | Manifest, baseline, or selected triplet is wrong | Check the manifest and use `x64-windows` or `x64-linux` for the selected host |
+| CMake cannot find compiler | Not a Visual Studio x64 developer shell, or the wrong preset | On Windows run `vswhere` and open the x64 developer shell; on Linux verify `gcc`/`g++` |
+| Ninja is missing | Native build tooling is incomplete | Repair the Visual Studio C++ workload, or install `ninja-build` on a Linux host |
+| vcpkg cannot resolve dependency | Manifest, baseline, or selected triplet is wrong | Check the manifest and use `x64-windows` on Windows; the image uses `x64-linux-static` |
 | Windows cannot find `webv_core.dll` | The runtime bundle is incomplete or a stale process is running | Rebuild the bundle, confirm the DLL is beside `webv.exe`, and stop stale processes |
 | Tests load a stale `webv_core` | A different DLL is earlier on the loader path | Run the current test target from its build tree and remove stale runtime copies |
 | A shared-library export is missing | Visibility or export-macro configuration is wrong | Export the required symbol at the `webv_core` boundary and rebuild both consumers |
@@ -277,8 +278,6 @@ build, schema, and behavior changes.
 - **Project**: One portable exploration graph and its settings.
 - **Provenance**: Why a topic, relation, or page exists.
 - **Recovery journal**: Local unsaved-change data used after an interruption.
-- **Remote Linux development**: Running native Linux builds and tests on a
-  remote host with the GCC presets; Docker is optional for this track.
 - **Read-only root**: A container filesystem that prevents writes outside
   explicit volumes and tmpfs mounts.
 - **Runtime bundle**: The executable, first-party shared libraries, dependency
@@ -290,16 +289,18 @@ build, schema, and behavior changes.
 - **Static vcpkg triplet**: `x64-linux-static`, used to link backend dependencies
   for the Linux image without copying a vcpkg tree into runtime.
 - **SSE**: Server-Sent Events used to publish job and project updates.
+- **Target**: A platform webv is released for and verified on: the Docker image
+  and Windows x64. Native Linux is a development convenience, not a target.
 - **Topic**: A query or conceptual branch in the graph.
 
 ## Manual Completion Checklist
 
 - [ ] Environment smoke tests pass.
-- [ ] Remote Linux has `gcc`, `g++`, CMake, Ninja, Git, Node, and npm.
-- [ ] vcpkg bootstraps and installs the `x64-linux` manifest.
-- [ ] `linux-x64-gcc-debug` configure, build, and test commands pass.
-- [ ] `linux-x64-gcc-release` configure, build, and test commands pass.
-- [ ] Remote Linux OpenSERP uses a reachable `WEBV_OPENSERP_BASE_URL`.
+- [ ] vcpkg installs the `x64-windows` manifest.
+- [ ] `x64-debug` and `x64-release` configure, build, and test commands pass on
+  Windows.
+- [ ] `docker compose run --rm --build tests` passes.
+- [ ] `WEBV_OPENSERP_BASE_URL` is reachable from where the backend runs.
 - [ ] Docker and Compose v2 are available from the selected host shell; on
   Windows, use PowerShell.
 - [ ] `docker compose config --quiet` and `docker compose build backend` pass.

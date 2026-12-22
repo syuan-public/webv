@@ -27,8 +27,10 @@ Gate:
 Artifacts:
 
 - CMake project and vcpkg manifest.
-- Ninja presets for MSVC, Linux GCC, and Linux Clang.
-- CMake install rules and a Linux x64 Docker/Compose packaging preset.
+- Ninja presets for Windows MSVC and the Docker image, plus Linux GCC and Clang
+  presets for development.
+- CMake install rules, a Linux x64 Docker/Compose packaging preset, and a Docker
+  test stage.
 - Explicitly shared `webv_core` target with export and visibility rules.
 - Minimal service entry point.
 - Local authenticated session.
@@ -37,7 +39,8 @@ Artifacts:
 
 Gate:
 
-- A clean configure, build, and test succeeds on Windows and Linux.
+- A clean configure, build, and test succeeds on both targets: Windows and
+  the Docker `tests` service.
 - The build produces the `webv_core` shared-library artifact, and tests use the
   linked target rather than a duplicate static copy.
 - The CMake install tree starts without build-tree paths, and the Linux backend

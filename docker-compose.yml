@@ -35,5 +35,16 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # The test suite, built like the backend image. Not started by `up`:
+  #   docker compose run --rm --build tests
+  tests:
+    profiles: ["test"]
+    image: webv-tests:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    network_mode: none
+
 volumes:
   webv-data:

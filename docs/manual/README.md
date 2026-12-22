@@ -45,8 +45,9 @@ The accepted control pack describes:
   `docker-linux-x64-release` preset.
 - A Linux x64 backend image build/install path that is testable now, but not a
   browser-ready service until Stage 1 implements the startup-secret route.
-- A first-class native and remote Linux development path using the
-  `linux-x64-gcc-debug` and `linux-x64-gcc-release` presets.
+- Two targets, the Docker image and Windows x64. The Compose `tests` service
+  runs the suite for the first, the `x64-debug` preset for the second.
+- Optional native Linux presets for editing without Docker.
 - A Git repository with an initial commit.
 - A running OpenSERP container named `serp`.
 
@@ -110,22 +111,21 @@ parameter removal, identity key creation, fallback handling, and graph upsert.
 
 | Stage | User-visible result | Main code focus | Gate |
 | --- | --- | --- | --- |
-| 1 | A local C++ service, health route, native Linux build/test path, and verified backend image install tree | CMake target, CLI, HTTP boundary, session middleware, GCC presets, Docker install path | Clean build and health test; native Linux Debug/Release checks; image build/install checks |
+| 1 | A local C++ service, health route, passing tests on Windows and in Docker, and verified backend image install tree | CMake target, CLI, HTTP boundary, session middleware, Windows presets, Docker test and install path | Clean build and health test on Windows; Docker `tests` service; image build/install checks |
 | 2 | Tested domain invariants | Strong IDs, project model, URL identity, candidates, scoring, validation | No I/O in domain tests |
 | 3 | Fake end-to-end exploration | Ports, commands, jobs, graph patches, SSE, import/export | Search-to-project workflow with no live network |
 | 4 | Live OpenSERP integration | Request builder, transport, private DTOs, mapping, partial failures, host/Compose addressing | Recorded and live contract tests |
 | 5 | First browser workbench | Typed API client, reducers/controllers, Cytoscape rendering, SSE handling | Complete rabbit-hole flow |
 | 6 | Save, recover, and harden | Multi-tab state, file adapters, recovery journal, migration, security, container volume | Restart, multi-tab, and container persistence acceptance |
-| Release | Native Windows/Linux bundles and Linux backend image | Install tree, static assets, non-root/read-only runtime, loopback publication | Build/install now; browser runtime after Stage 1 |
+| Release | Windows bundle and Linux backend image | Install tree, static assets, non-root/read-only runtime, loopback publication | Build/install now; browser runtime after Stage 1 |
 
 ## Evidence Folder
 
 Use the learning journal in
 [appendices.md](appendices.md#learning-journal-template) for every checkpoint.
 Do not use `work/` as the journal because it is cleared after tasks.
-Record the host OS, shell, and whether the run was local or remote. Commands
-documented for a remote Linux host must not be recorded as remote evidence
-until they actually run there.
+Record the target (Windows or Docker), host OS, and shell. A checkpoint needs
+evidence from both targets; a native Linux run is not evidence for either.
 
 Commit checkpoints locally. A checkpoint commit should include:
 
@@ -149,6 +149,5 @@ At the end of the manual, you should be able to:
   and recover an interrupted session.
 - Build the backend image, verify its install tree, and confirm non-root,
   read-only, loopback-only, and persistent-volume behavior.
-- Run native Linux Debug and Release builds/tests locally or on a remote Linux
-  host, using a reachable OpenSERP base URL when the server is on another
-  machine.
+- Run the test suite on both targets: natively on Windows and through the
+  Compose `tests` service.

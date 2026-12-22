@@ -27,19 +27,23 @@ loopback port and open the built UI in the default browser.
 
 ## Deployment Topologies
 
+The two targets are the Docker image and Windows x64
+([ADR 0015](adr/0015-target-platforms.md)). Native Linux builds exist for
+development only.
+
 ### Native Local Service
 
 ```text
 browser -> 127.0.0.1:<ephemeral> -> webv process
 ```
 
-This is the default development and desktop topology. The executable binds to
+This is the Windows desktop topology. The executable binds to
 `127.0.0.1`, establishes an authenticated launch session, and may open the
 default browser.
 
-The same source builds natively on remote Linux with the GCC or Clang presets.
-Remote development runs CTest on the Linux host; it does not borrow build or
-test artifacts from Windows.
+The same source also builds natively on Linux with the GCC or Clang presets, for
+editing and debugging. That build does not borrow artifacts from Windows, and
+its test results do not stand in for either target.
 
 ### Local Backend Container
 
@@ -64,9 +68,10 @@ one-time launch URL to standard output
 - Linux development may consume compatible distro packages through CMake config,
   pkg-config, or the built-in CURL module; vcpkg remains the pinned release and
   container source.
-- Windows MSVC and Linux GCC/Clang toolchains share the same CTest and install
-  contracts.
-- Docker and Docker Compose for the Linux backend container workflow.
+- Docker and Docker Compose for the Linux image, including a `test` stage that
+  runs the CTest suite with the image's own toolchain and libraries.
+- MSVC for the Windows build. It shares the CTest suite and install rules with
+  the image.
 - `cpp-httplib` for the local HTTP server.
 - `libcurl` for OpenSERP HTTP requests.
 - `nlohmann-json` for JSON and SSE payloads.

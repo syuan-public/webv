@@ -191,31 +191,31 @@ For domain rules, including URL and page identity, this order is required, not
 optional. Take expected values from the documented contract, not from the
 current output of the code.
 
-Use the preset for the host that owns the build:
+On Windows, run the focused test with the native preset:
 
 ```powershell
-# Windows PowerShell
 ctest --preset x64-debug --output-on-failure -R "webv.SharedLibraryBuild"
 ```
 
-```bash
-# Linux or remote Linux
-ctest --preset linux-x64-gcc-debug --output-on-failure -R "webv.SharedLibraryBuild"
+In Docker, pass the same filter to the `tests` service. This works from any host:
+
+```powershell
+docker compose run --rm --build tests ctest --preset docker-linux-x64-test -R "webv.SharedLibraryBuild"
 ```
 
-Run the full suite after the focused case:
+Run the full suite on both targets after the focused case:
 
 ```powershell
 ctest --preset x64-debug --output-on-failure
 ```
 
-```bash
-ctest --preset linux-x64-gcc-debug --output-on-failure
+```powershell
+docker compose run --rm --build tests
 ```
 
-The remote Linux host may be a different machine and filesystem. Build and test
-there from a Linux checkout; do not reuse Windows `out/`, `vcpkg_installed/`, or
-test binaries.
+On a Linux host, the `linux-x64-gcc-debug` preset gives a faster loop while
+editing. Finish with the `tests` service all the same. Do not share `out/` or
+`vcpkg_installed/` between Windows and Linux checkouts.
 
 ## Step 7: Inspect The Diff As A Designer
 

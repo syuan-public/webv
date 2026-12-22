@@ -310,9 +310,13 @@ if(BUILD_TESTING)
     webv_configure_target(webv_tests)
     webv_copy_runtime_dependencies(webv_tests)
 
-    # Tests that run the webv executable; they use POSIX process calls.
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        target_sources(webv_tests PRIVATE tests/integration/webv_process_test.cpp)
+    # Tests that run the webv executable; the launcher covers Windows and Linux.
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_sources(webv_tests PRIVATE
+            tests/integration/webv_process.hpp
+            tests/integration/webv_process_test.cpp
+        )
+        target_include_directories(webv_tests PRIVATE tests)
         target_compile_definitions(webv_tests PRIVATE
             WEBV_EXECUTABLE_PATH="$<TARGET_FILE:webv>"
         )
@@ -384,19 +388,22 @@ if(BUILD_TESTING)
         )
 
         webv_add_script_test(prepare_vcpkg prepare_vcpkg_test.cmake)
+    endif()
 
-        find_program(WEBV_DOCKER_PROGRAM docker)
-        if(WEBV_DOCKER_PROGRAM)
-            webv_add_script_test(compose_config compose_config_test.cmake
-                "-DWEBV_DOCKER=${WEBV_DOCKER_PROGRAM}"
-            )
-            webv_add_script_test(container_image container_image_test.cmake
+    # Checks of the Docker target, from any host that has the Docker CLI.
+    find_program(WEBV_DOCKER_PROGRAM docker)
+    if(WEBV_DOCKER_PROGRAM)
+        webv_add_script_test(compose_config compose_config_test.cmake
+            "-DWEBV_DOCKER=${WEBV_DOCKER_PROGRAM}"
+        )
+        foreach(check container_image container_health)
+            webv_add_script_test(${check} ${check}_test.cmake
                 "-DWEBV_DOCKER=${WEBV_DOCKER_PROGRAM}"
                 "-DWEBV_IMAGE=webv-backend:local"
             )
-            set_tests_properties(webv.build.container_image PROPERTIES
+            set_tests_properties(webv.build.${check} PROPERTIES
                 SKIP_REGULAR_EXPRESSION "SKIP: "
             )
-        endif()
+        endforeach()
     endif()
 endif()

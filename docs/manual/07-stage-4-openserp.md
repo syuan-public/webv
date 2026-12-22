@@ -314,22 +314,26 @@ Run OpenSERP health:
 Invoke-RestMethod -Uri 'http://127.0.0.1:7000/health' -TimeoutSec 15
 ```
 
-The same check on a Linux host uses its configured base URL:
+The same check in a Linux shell:
 
 ```bash
 curl --fail --silent --show-error "${WEBV_OPENSERP_BASE_URL:-http://127.0.0.1:7000}/health"
 ```
 
-Run the opt-in test with the shell matching the development host:
+Run the opt-in test on both targets. On Windows:
 
 ```powershell
 $env:WEBV_OPENSERP_BASE_URL = 'http://127.0.0.1:7000'
 ctest --preset x64-debug --output-on-failure -L live
 ```
 
-```bash
-export WEBV_OPENSERP_BASE_URL='http://127.0.0.1:7000'
-ctest --preset linux-x64-gcc-debug --output-on-failure -L live
+The Compose `tests` service has no network, so that the normal suite cannot
+depend on one. Run the live label from its image on the default Docker network
+instead:
+
+```powershell
+docker compose build tests
+docker run --rm --add-host host.docker.internal:host-gateway -e WEBV_OPENSERP_BASE_URL=http://host.docker.internal:7000 webv-tests:local ctest --preset docker-linux-x64-test -L live
 ```
 
 Expected:
@@ -345,21 +349,21 @@ The live test must not be required for the normal contract suite.
 Configure OpenSERP only with `WEBV_OPENSERP_BASE_URL`. Validate that the value is
 an HTTP or HTTPS base URL and do not add a second discovery or fallback rule.
 
-- Windows or Linux backend on the same host as OpenSERP:
+- Native backend on the same host as OpenSERP:
   `http://127.0.0.1:7000`.
 - Compose backend when OpenSERP runs on that Docker host:
   `http://host.docker.internal:7000` by default.
-- Remote Linux backend when OpenSERP runs elsewhere:
+- Any backend when OpenSERP runs on another machine:
   `WEBV_OPENSERP_BASE_URL=http://<reachable-openserp-host>:7000`.
 
 Compose maps `host.docker.internal` to the Docker host and keeps the published
-OpenSERP port on Windows loopback. Inside the backend container,
+OpenSERP port on host loopback. Inside the backend container,
 `127.0.0.1:7000` means the backend container itself and is not the external
 OpenSERP container.
 
-Remote Linux cannot use its own `127.0.0.1:7000` to reach a Docker Desktop
-OpenSERP instance on a different machine. Run OpenSERP locally on the remote
-host or provide a reachable base URL. `host.docker.internal` is not a general
+A host cannot use its own `127.0.0.1:7000` to reach an OpenSERP instance on a
+different machine. Run OpenSERP on the same host or provide a reachable base
+URL. `host.docker.internal` is not a general
 cross-machine address; it describes the Docker host used by that Compose
 invocation.
 

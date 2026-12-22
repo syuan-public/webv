@@ -1,98 +1,22 @@
-// Runs the built webv executable as a child process. Linux only.
+// Runs the built webv executable as a child process, on Linux and Windows.
+#include "integration/webv_process.hpp"
+
 #include "core/version.hpp"
 
 #include <gtest/gtest.h>
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
-#include <poll.h>
-#include <sys/resource.h>
-#include <sys/wait.h>
-#include <unistd.h>
-
-#include <csignal>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <random>
 #include <string>
 #include <system_error>
-#include <vector>
 
 namespace {
 
-// Standard output and error arrive on one pipe. A non-zero addressSpaceLimit
-// caps the child's memory.
-class WebvProcess {
-  public:
-    explicit WebvProcess(std::vector<std::string> arguments, rlim_t addressSpaceLimit = 0) {
-        arguments.insert(arguments.begin(), WEBV_EXECUTABLE_PATH);
-        std::vector<char *> argv;
-        for (auto &argument : arguments) {
-            argv.push_back(argument.data());
-        }
-        argv.push_back(nullptr);
-
-        int ends[2];
-        if (pipe(ends) != 0) {
-            return;
-        }
-        pid_ = fork();
-        if (pid_ == 0) {
-            if (addressSpaceLimit != 0) {
-                const rlimit limit{addressSpaceLimit, addressSpaceLimit};
-                setrlimit(RLIMIT_AS, &limit);
-            }
-            dup2(ends[1], STDOUT_FILENO);
-            dup2(ends[1], STDERR_FILENO);
-            close(ends[0]);
-            close(ends[1]);
-            execv(argv.front(), argv.data());
-            _exit(127);
-        }
-        close(ends[1]);
-        output_ = ends[0];
-    }
-
-    WebvProcess(const WebvProcess &) = delete;
-    WebvProcess &operator=(const WebvProcess &) = delete;
-
-    ~WebvProcess() {
-        if (pid_ > 0) {
-            kill(pid_, SIGKILL);
-            waitpid(pid_, nullptr, 0);
-        }
-        if (output_ >= 0) {
-            close(output_);
-        }
-    }
-
-    // Empty when the child closes its output or stays silent for ten seconds.
-    std::string readLine() {
-        std::string line;
-        char next = 0;
-        pollfd waiting{output_, POLLIN, 0};
-        while (poll(&waiting, 1, 10000) > 0 && read(output_, &next, 1) == 1) {
-            if (next == '\n') {
-                return line;
-            }
-            line += next;
-        }
-        return {};
-    }
-
-    // Only for a child that exits by itself; -1 if it was killed by a signal.
-    int exitCode() {
-        int status = 0;
-        const pid_t waited = waitpid(pid_, &status, 0);
-        pid_ = -1;
-        return waited > 0 && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-    }
-
-  private:
-    pid_t pid_ = -1;
-    int output_ = -1;
-};
+using webv::test::WebvProcess;
 
 // The port in "webv <version> listening on http://<host>:<port>", or 0.
 std::uint16_t listeningPort(const std::string &line, const std::string &host) {
@@ -156,7 +80,7 @@ TEST(WebvProcess, ExitsWithAnErrorWhenTheAddressCannotBeBound) {
     EXPECT_EQ(webv.exitCode(), 1);
 }
 
-// Linux routes all of 127.0.0.0/8 to the loopback interface.
+// Linux and Windows route all of 127.0.0.0/8 to the loopback interface.
 TEST(WebvProcess, ListensOnlyOnTheBindAddress) {
     WebvProcess webv({"--no-browser", "--bind", "127.0.0.2"});
     const auto line = webv.readLine();
@@ -170,6 +94,8 @@ TEST(WebvProcess, ListensOnlyOnTheBindAddress) {
     EXPECT_FALSE(other.Get("/api/health"));
 }
 
+#ifndef _WIN32
+// Linux only: Windows has no address space limit to inherit.
 // A page too large for the child's memory limit makes the handler throw.
 TEST(WebvProcess, AnswersInternalErrorWhenAHandlerThrows) {
 #ifdef __SANITIZE_ADDRESS__
@@ -208,5 +134,6 @@ TEST(WebvProcess, AnswersInternalErrorWhenAHandlerThrows) {
     std::error_code ignored;
     std::filesystem::remove_all(root, ignored);
 }
+#endif
 
 }  // namespace

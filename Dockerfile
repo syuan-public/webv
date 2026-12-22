@@ -1,6 +1,6 @@
 ARG UBUNTU_VERSION=24.04
 
-FROM ubuntu:${UBUNTU_VERSION} AS build
+FROM ubuntu:${UBUNTU_VERSION} AS dependencies
 
 ARG VCPKG_SHA512=69868686ebd22008b78cbb6f241d117658dd0b801280f848d71aa88ee95d5dab2f98247754e8c68bd9f6bed1196ac958f0df5fbcdcd5a25ca43053213ad530ae
 ENV DEBIAN_FRONTEND=noninteractive
@@ -45,6 +45,23 @@ RUN sed -i '/"builtin-baseline"/d' vcpkg.json \
     && rm -rf /opt/vcpkg/buildtrees /opt/vcpkg/packages
 
 COPY . .
+
+
+# Runs the test suite with the compiler, libraries, and options of the shipped
+# image: docker compose run --rm --build tests. The suite runs without root
+# because file permission tests need that.
+FROM dependencies AS test
+
+RUN cmake --preset docker-linux-x64-test \
+    && cmake --build --preset docker-linux-x64-test \
+    && useradd --uid 10001 --no-create-home webv \
+    && chown --recursive webv:webv out
+
+USER webv
+CMD ["ctest", "--preset", "docker-linux-x64-test"]
+
+
+FROM dependencies AS build
 
 RUN sed -i '/"builtin-baseline"/d' vcpkg.json \
     && cmake --preset docker-linux-x64-release \
