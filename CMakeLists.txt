@@ -320,7 +320,11 @@ if(BUILD_TESTING)
         target_compile_definitions(webv_tests PRIVATE
             WEBV_EXECUTABLE_PATH="$<TARGET_FILE:webv>"
         )
-        add_dependencies(webv_tests webv)
+        # Building webv_tests also builds webv. Depending at the link step, not
+        # with add_dependencies, lets test sources compile in parallel with webv.
+        set_property(TARGET webv_tests APPEND PROPERTY
+            LINK_DEPENDS "$<TARGET_FILE:webv>"
+        )
     endif()
 
     gtest_discover_tests(webv_tests
