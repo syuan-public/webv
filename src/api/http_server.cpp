@@ -14,15 +14,17 @@
 namespace webv::api {
 namespace {
 
-// The library default adds SO_REUSEPORT, which lets a second process share the
-// port instead of failing to bind.
+// The library default lets a second process share the port instead of failing to
+// bind: SO_REUSEPORT on Linux, and SO_REUSEADDR on Windows, where it means more
+// than on Linux.
 void setSocketOptions(socket_t socket) {
-#ifndef _WIN32
-    const int yes = 1;
-    setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+#ifdef _WIN32
+    const int option = SO_EXCLUSIVEADDRUSE;
 #else
-    httplib::default_socket_options(socket);
+    const int option = SO_REUSEADDR;
 #endif
+    const int yes = 1;
+    setsockopt(socket, SOL_SOCKET, option, reinterpret_cast<const char *>(&yes), sizeof(yes));
 }
 
 void handleHealth(const httplib::Request &, httplib::Response &response) {

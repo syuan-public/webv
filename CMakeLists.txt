@@ -336,6 +336,10 @@ if(BUILD_TESTING)
             nlohmann_json::nlohmann_json
     )
     webv_configure_target(webv_tests)
+    if(WEBV_ENABLE_MSVC_ANALYZE)
+        # C6326, a comparison of two constants: every GoogleTest assertion has one.
+        target_compile_options(webv_tests PRIVATE /wd6326)
+    endif()
     webv_copy_runtime_dependencies(webv_tests)
 
     # Tests that run the webv executable; the launcher covers Windows and Linux.

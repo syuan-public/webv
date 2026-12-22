@@ -167,3 +167,11 @@ jobs:
       - name: Test
         if: matrix.test
         run: ctest --preset ${{ matrix.preset }} --output-on-failure
+      # UBSan traps carry no message, so show where the first one happened.
+      - name: Print the stack of a UBSan trap
+        if: failure() && matrix.preset == 'x64-clang-cl-ubsan'
+        working-directory: out/build/x64-clang-cl-ubsan
+        run: |
+          & "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe" `
+            -g -G -lines -c ".lines; u @rip L1; kn 25; q" `
+            .\webv_tests.exe --gtest_catch_exceptions=0

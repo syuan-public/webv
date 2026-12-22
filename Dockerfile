@@ -84,7 +84,7 @@ RUN apt-get update \
         shellcheck \
     && rm -rf /var/lib/apt/lists/*
 
-CMD ["cmake/docker/run-analysis.sh"]
+CMD ["sh", "cmake/docker/run-analysis.sh"]
 
 
 FROM dependencies AS build
