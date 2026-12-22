@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces the running checks of the same branch, except on main.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Actions are pinned by commit and lint images by digest.
+jobs:
+  repo-lint:
+    name: "lint: workflow and Dockerfile"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: >
+          docker run --rm --volume "$PWD:/repo:ro" --workdir /repo
+          rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -color
+      # DL3008: apt versions follow the pinned Ubuntu release instead.
+      - name: hadolint
+        run: >
+          docker run --rm --interactive
+          hadolint/hadolint@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569
+          hadolint --ignore DL3008 - < Dockerfile
+
+  # Compiles the vcpkg libraries once and shares them with the jobs below.
+  linux-dependencies:
+    name: "linux: dependencies"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: dependencies
+          cache-from: type=gha,scope=linux-dependencies
+          cache-to: type=gha,scope=linux-dependencies,mode=max
+
+  linux-suite:
+    name: "linux: ${{ matrix.service }}"
+    needs: linux-dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [tests, sanitizers, analysis]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: docker-compose.yml
+          targets: ${{ matrix.service }}
+          load: true
+          set: "*.cache-from=type=gha,scope=linux-dependencies"
+      - name: Run
+        run: docker compose run --rm --pull never "$SERVICE"
+        env:
+          SERVICE: ${{ matrix.service }}
+
+  linux-backend:
+    name: "linux: backend image"
+    needs: linux-dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: docker-compose.yml
+          targets: backend
+          load: true
+          set: "*.cache-from=type=gha,scope=linux-dependencies"
+      # The checks skip, and pass, when the image does not exist.
+      - name: Require the image
+        run: docker image inspect webv-backend:local --format '{{.Id}}'
+      - name: Check the Compose file and the image
+        run: |
+          for check in compose_config container_image container_health; do
+            echo "$check"
+            cmake -DWEBV_DOCKER=docker -DWEBV_IMAGE=webv-backend:local \
+              "-DWEBV_SOURCE_DIR=$PWD" -P "tests/build/${check}_test.cmake"
+          done
+
+  windows:
+    name: "windows: ${{ matrix.preset }}"
+    # Visual Studio 2022, as in the manual.
+    runs-on: windows-2022
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: x64-debug
+            options: -DWEBV_WARNINGS_AS_ERRORS=ON
+            test: true
+          - preset: x64-analyze
+            test: false
+          - preset: x64-asan-debug
+            test: true
+          - preset: x64-clang-cl-ubsan
+            test: true
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\work\vcpkg-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up the Visual Studio x64 environment
+        id: setup
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $before = @{}
+          Get-ChildItem env: | ForEach-Object { $before[$_.Name] = $_.Value }
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" > nul && set" | ForEach-Object {
+            $name, $value = $_ -split '=', 2
+            if ($name -and $before[$name] -ne $value) {
+              "$name=$value" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+            }
+          }
+          if ($LASTEXITCODE -ne 0) { throw "vcvars64.bat failed" }
+          New-Item -ItemType Directory -Force $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          "image=$env:ImageVersion" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Cache the vcpkg packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: work/vcpkg-cache
+          key: vcpkg-x64-windows-${{ hashFiles('vcpkg.json') }}-${{ steps.setup.outputs.image }}
+          restore-keys: vcpkg-x64-windows-${{ hashFiles('vcpkg.json') }}-
+      # vcvars64.bat points VCPKG_ROOT at the copy inside Visual Studio.
+      - name: Install the libraries
+        run: |
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install --triplet x64-windows
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} ${{ matrix.options }}
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }} -- -k 0
+      - name: Test
+        if: matrix.test
+        run: ctest --preset ${{ matrix.preset }} --output-on-failure
