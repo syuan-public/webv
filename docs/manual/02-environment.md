@@ -189,6 +189,21 @@ now answers. This step accepts test, image build, and install evidence only. Do
 not treat `docker compose up` or a health status as browser-facing acceptance
 until Stage 1 implements the documented startup-secret flow.
 
+Two optional services run the other Linux checks of the CI pipeline:
+
+```powershell
+docker compose run --rm --build sanitizers
+docker compose run --rm --build analysis
+```
+
+To reformat the C++ files with the version that CI uses, run this in a Linux
+shell from the repository root, after building the `analysis` image:
+
+```bash
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work webv-analysis:local \
+    sh -c "find src tests \\( -name '*.cpp' -o -name '*.hpp' \\) -exec clang-format -i {} +"
+```
+
 ## Step 2.8: Check External OpenSERP Container
 
 ```powershell

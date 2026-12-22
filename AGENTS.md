@@ -83,6 +83,15 @@ After editing, an AI agent must:
   quick check while editing. It does not count as verification of a target.
 - When a target cannot be run from the current host, say so in the report and
   leave it as a remaining check. Typically this is Windows.
+- GitHub Actions (`.github/workflows/ci.yml`) checks every push on both targets,
+  with formatting, static analysis, and sanitizers. A green run counts as
+  verification of both targets for that commit.
+- Before pushing C++, CMake, or shell changes, run
+  `docker compose run --rm --build analysis`. Run
+  `docker compose run --rm --build sanitizers` when memory or threads are
+  involved.
+- Fix an analyzer finding. Suppress only a false positive, for one check at one
+  line, with the reason next to it.
 - Write tests to run on both targets. Limit a test to one platform only when it
   checks something that exists only there, and say why next to the condition.
 - Do not treat Visual Studio or Windows artifacts as prerequisites for

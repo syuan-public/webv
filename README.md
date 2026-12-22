@@ -1,5 +1,7 @@
 # webv
 
+[![CI](https://github.com/syuan-public/webv/actions/workflows/ci.yml/badge.svg)](https://github.com/syuan-public/webv/actions/workflows/ci.yml)
+
 `webv` is a local research workbench for exploring search topics as a
 rabbit-hole graph. It is designed around a C++20 service that communicates with
 OpenSERP and a React/TypeScript browser interface that visualizes topics, search
@@ -20,7 +22,8 @@ topic graph, and the browser interface are not implemented yet.
 
 A change is verified when it passes on both targets. A native Linux run is a
 quick check while editing and does not replace either one
-([ADR 0015](docs/adr/0015-target-platforms.md)).
+([ADR 0015](docs/adr/0015-target-platforms.md)). GitHub Actions runs both on
+every push, together with the checks below.
 
 ## Docker
 
@@ -37,6 +40,14 @@ docker compose build backend
 The `tests` service compiles the suite with the compiler, static libraries, and
 Release options of the shipped image. The first build also compiles the vcpkg
 dependencies, which takes several minutes; later builds reuse them.
+
+Two more services run the other CI checks: the suite with AddressSanitizer and
+UndefinedBehaviorSanitizer, and formatting, linting, and static analysis:
+
+```powershell
+docker compose run --rm --build sanitizers
+docker compose run --rm --build analysis
+```
 
 Start the service, check it, and stop it:
 
