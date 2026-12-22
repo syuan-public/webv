@@ -29,8 +29,8 @@ void handleHealth(const httplib::Request &, httplib::Response &response) {
     response.set_content(makeHealthPayload().dump(), "application/json");
 }
 
-void handleIndex(const infrastructure::StaticResources &resources,
-                 const httplib::Request &, httplib::Response &response) {
+void handleIndex(const infrastructure::StaticResources &resources, const httplib::Request &,
+                 httplib::Response &response) {
     const auto page = resources.read("index.html");
     if (!page) {
         response.status = 404;
@@ -66,9 +66,7 @@ std::optional<std::uint16_t> bindServer(httplib::Server &server, const CliOption
 }  // namespace
 
 struct HttpServer::Impl {
-    explicit Impl(CliOptions given)
-        : options(std::move(given)), resources(options.resourceRoot) {
-    }
+    explicit Impl(CliOptions given) : options(std::move(given)), resources(options.resourceRoot) {}
 
     CliOptions options;
     infrastructure::StaticResources resources;
@@ -77,8 +75,7 @@ struct HttpServer::Impl {
     bool started = false;
 };
 
-HttpServer::HttpServer(CliOptions options)
-    : impl_(std::make_unique<Impl>(std::move(options))) {
+HttpServer::HttpServer(CliOptions options) : impl_(std::make_unique<Impl>(std::move(options))) {
     impl_->server.set_socket_options(setSocketOptions);
     impl_->server.set_exception_handler(handleEscapedException);
     impl_->server.Get("/api/health", handleHealth);

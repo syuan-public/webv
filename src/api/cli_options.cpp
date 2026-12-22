@@ -61,8 +61,7 @@ bool applyFlag(CliOptions &options, std::string_view option) {
 
 }  // namespace
 
-std::variant<CliOptions, CliError>
-parseCliOptions(std::span<const std::string_view> arguments) {
+std::variant<CliOptions, CliError> parseCliOptions(std::span<const std::string_view> arguments) {
     CliOptions options;
     for (std::size_t i = 0; i < arguments.size(); ++i) {
         const std::string_view option = arguments[i];

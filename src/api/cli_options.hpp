@@ -26,7 +26,7 @@ struct CliError {
 };
 
 // Takes the arguments after the program name.
-WEBV_CORE_EXPORT std::variant<CliOptions, CliError>
-parseCliOptions(std::span<const std::string_view> arguments);
+WEBV_CORE_EXPORT std::variant<CliOptions, CliError> parseCliOptions(
+    std::span<const std::string_view> arguments);
 
 }  // namespace webv::api

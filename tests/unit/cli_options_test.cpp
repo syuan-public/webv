@@ -41,8 +41,7 @@ TEST(CliOptionsParsing, RejectsAnEmptyValue) {
     const auto parsed = webv::api::parseCliOptions(arguments);
 
     ASSERT_TRUE(std::holds_alternative<webv::api::CliError>(parsed));
-    EXPECT_EQ(std::get<webv::api::CliError>(parsed).message,
-              "--public-base-url requires a value");
+    EXPECT_EQ(std::get<webv::api::CliError>(parsed).message, "--public-base-url requires a value");
 }
 
 }  // namespace
