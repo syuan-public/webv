@@ -20,8 +20,8 @@ using webv::test::WebvProcess;
 
 // The port in "webv <version> listening on http://<host>:<port>", or 0.
 std::uint16_t listeningPort(const std::string &line, const std::string &host) {
-    const std::string prefix = "webv " + std::string(webv::core::version())
-        + " listening on http://" + host + ":";
+    const std::string prefix =
+        "webv " + std::string(webv::core::version()) + " listening on http://" + host + ":";
     if (line.rfind(prefix, 0) != 0) {
         return 0;
     }
@@ -51,8 +51,7 @@ TEST(WebvProcess, ExitsWithAnErrorWhenThePortIsTaken) {
 
     WebvProcess second({"--no-browser", "--port", std::to_string(port)});
 
-    EXPECT_EQ(second.readLine(),
-              "webv: cannot listen on 127.0.0.1 port " + std::to_string(port));
+    EXPECT_EQ(second.readLine(), "webv: cannot listen on 127.0.0.1 port " + std::to_string(port));
     EXPECT_EQ(second.exitCode(), 1);
 }
 
@@ -108,8 +107,7 @@ TEST(WebvProcess, AnswersInternalErrorWhenAHandlerThrows) {
     std::filesystem::resize_file(root / "index.html", std::uintmax_t{4} << 30);  // sparse
 
     {
-        WebvProcess webv({"--no-browser", "--resource-root", root.string()},
-                         rlim_t{256} << 20);
+        WebvProcess webv({"--no-browser", "--resource-root", root.string()}, rlim_t{256} << 20);
         const auto port = listeningPort(webv.readLine(), "127.0.0.1");
         EXPECT_NE(port, 0);
 

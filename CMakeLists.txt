@@ -23,6 +23,7 @@ endif()
 option(WEBV_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 option(WEBV_ENABLE_CLANG_TIDY "Run clang-tidy while compiling" OFF)
 option(WEBV_ENABLE_CPPCHECK "Run cppcheck while compiling" OFF)
+option(WEBV_ENABLE_MSVC_ANALYZE "Run the MSVC code analyzer while compiling" OFF)
 option(WEBV_ENABLE_ASAN "Enable AddressSanitizer" OFF)
 option(WEBV_ENABLE_UBSAN "Enable UndefinedBehaviorSanitizer (GCC/Clang)" OFF)
 option(WEBV_ENABLE_COVERAGE "Enable GCC/Clang coverage instrumentation" OFF)
@@ -124,19 +125,44 @@ if(WEBV_ENABLE_CPPCHECK)
     set(WEBV_CPPCHECK_COMMAND
         "${WEBV_CPPCHECK_EXECUTABLE}"
         --enable=warning,performance,portability
+        --library=googletest
         --error-exitcode=1
         --inline-suppr
         --suppress=missingIncludeSystem
     )
 endif()
 
+if(WEBV_ENABLE_MSVC_ANALYZE)
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        message(FATAL_ERROR "WEBV_ENABLE_MSVC_ANALYZE requires MSVC (cl.exe)")
+    endif()
+    target_compile_options(webv_project_options INTERFACE /analyze /analyze:external-)
+endif()
+
 if(WEBV_ENABLE_ASAN OR WEBV_ENABLE_UBSAN)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         if(WEBV_ENABLE_UBSAN)
-            message(FATAL_ERROR "WEBV_ENABLE_UBSAN is not supported by MSVC; use Clang or GCC")
+            message(FATAL_ERROR
+                "WEBV_ENABLE_UBSAN is not supported by MSVC; use clang-cl, Clang, or GCC")
         endif()
+        # cl rejects the runtime checks of CMake's Debug flags together with ASan.
+        string(REGEX REPLACE "/RTC[^ ]*" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+        # The ASan runtime DLL is next to cl.exe; `cmake --install` must find it.
+        get_filename_component(webv_compiler_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
+        set(webv_runtime_search_dirs DIRECTORIES "${webv_compiler_dir}")
         target_compile_options(webv_project_options INTERFACE /fsanitize=address)
         target_link_options(webv_project_options INTERFACE /fsanitize=address)
+    elseif(MSVC)
+        # clang-cl. Trap mode needs no UBSan runtime library, which does not
+        # support the debug CRT: a violation ends the process.
+        if(WEBV_ENABLE_ASAN)
+            message(FATAL_ERROR "WEBV_ENABLE_ASAN is not supported with clang-cl; use cl")
+        endif()
+        target_compile_options(webv_project_options INTERFACE
+            -fsanitize=undefined
+            -fsanitize-trap=undefined
+            "-fsanitize-ignorelist=${CMAKE_CURRENT_SOURCE_DIR}/cmake/ubsan-ignorelist.txt"
+        )
     else()
         set(webv_sanitizers)
         if(WEBV_ENABLE_ASAN)
@@ -149,6 +175,8 @@ if(WEBV_ENABLE_ASAN OR WEBV_ENABLE_UBSAN)
         target_compile_options(webv_project_options INTERFACE
             -fsanitize=${webv_sanitizer_list}
             -fno-omit-frame-pointer
+            # By default UBSan prints a finding and continues, so tests pass.
+            $<$<BOOL:${WEBV_ENABLE_UBSAN}>:-fno-sanitize-recover=undefined>
         )
         target_link_options(webv_project_options INTERFACE
             -fsanitize=${webv_sanitizer_list}
@@ -265,6 +293,7 @@ install(TARGETS webv_core
 if(WIN32)
     install(TARGETS webv
         RUNTIME_DEPENDENCIES
+            ${webv_runtime_search_dirs}
             PRE_EXCLUDE_REGEXES
                 "api-ms-.*"
                 "ext-ms-.*"
@@ -308,6 +337,10 @@ if(BUILD_TESTING)
             nlohmann_json::nlohmann_json
     )
     webv_configure_target(webv_tests)
+    if(WEBV_ENABLE_MSVC_ANALYZE)
+        # C6326, a comparison of two constants: every GoogleTest assertion has one.
+        target_compile_options(webv_tests PRIVATE /wd6326)
+    endif()
     webv_copy_runtime_dependencies(webv_tests)
 
     # Tests that run the webv executable; the launcher covers Windows and Linux.

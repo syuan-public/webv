@@ -15,7 +15,7 @@ std::optional<std::filesystem::path> resolveInside(const std::filesystem::path &
     std::error_code rootError;
     std::error_code targetError;
     const auto base = std::filesystem::canonical(root, rootError);
-    const auto target = std::filesystem::weakly_canonical(base / relativePath, targetError);
+    auto target = std::filesystem::weakly_canonical(base / relativePath, targetError);
     if (rootError || targetError) {
         return std::nullopt;
     }

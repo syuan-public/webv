@@ -46,5 +46,27 @@ services:
       target: test
     network_mode: none
 
+  # The same suite with AddressSanitizer and UndefinedBehaviorSanitizer:
+  #   docker compose run --rm --build sanitizers
+  sanitizers:
+    profiles: ["test"]
+    image: webv-sanitizers:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: sanitizers
+    network_mode: none
+
+  # Formatting, linting, and static analysis:
+  #   docker compose run --rm --build analysis
+  analysis:
+    profiles: ["test"]
+    image: webv-analysis:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: analysis
+    network_mode: none
+
 volumes:
   webv-data:

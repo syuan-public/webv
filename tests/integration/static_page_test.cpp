@@ -20,9 +20,7 @@ class StaticPage : public ::testing::Test {
 
     void TearDown() override { server.stop(); }
 
-    webv::api::HttpServer server{webv::api::CliOptions{
-        .resourceRoot = WEBV_DEV_RESOURCE_ROOT
-    }};
+    webv::api::HttpServer server{webv::api::CliOptions{.resourceRoot = WEBV_DEV_RESOURCE_ROOT}};
     webv::api::ServerBinding binding{};
 };
 
@@ -32,8 +30,7 @@ TEST_F(StaticPage, ServesDevelopmentPage) {
 
     ASSERT_TRUE(response);
     EXPECT_EQ(response->status, 200);
-    EXPECT_NE(response->get_header_value("Content-Type").find("text/html"),
-              std::string::npos);
+    EXPECT_NE(response->get_header_value("Content-Type").find("text/html"), std::string::npos);
 }
 
 TEST_F(StaticPage, ContainsDevelopmentShellText) {
@@ -46,8 +43,7 @@ TEST_F(StaticPage, ContainsDevelopmentShellText) {
 
 TEST_F(StaticPage, ReturnsNotFoundWhenThePageIsMissing) {
     webv::api::HttpServer serverWithoutPage{webv::api::CliOptions{
-        .resourceRoot = std::filesystem::path(WEBV_DEV_RESOURCE_ROOT) / "does-not-exist"
-    }};
+        .resourceRoot = std::filesystem::path(WEBV_DEV_RESOURCE_ROOT) / "does-not-exist"}};
     const auto started = serverWithoutPage.start();
     ASSERT_TRUE(std::holds_alternative<webv::api::ServerBinding>(started));
     const auto serverWithoutPageBinding = std::get<webv::api::ServerBinding>(started);

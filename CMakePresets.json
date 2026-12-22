@@ -55,6 +55,24 @@
       }
     },
     {
+      "name": "x64-analyze",
+      "displayName": "Windows x64 Debug + MSVC code analysis",
+      "inherits": "x64-debug",
+      "cacheVariables": {
+        "WEBV_ENABLE_MSVC_ANALYZE": "ON",
+        "WEBV_WARNINGS_AS_ERRORS": "ON"
+      }
+    },
+    {
+      "name": "x64-clang-cl-ubsan",
+      "displayName": "Windows x64 Debug + UndefinedBehaviorSanitizer (clang-cl)",
+      "inherits": "x64-debug",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang-cl.exe",
+        "WEBV_ENABLE_UBSAN": "ON"
+      }
+    },
+    {
       "name": "linux-base",
       "hidden": true,
       "generator": "Ninja",
@@ -140,6 +158,28 @@
         "BUILD_TESTING": "ON",
         "VCPKG_MANIFEST_INSTALL": "OFF"
       }
+    },
+    {
+      "name": "docker-linux-x64-sanitizers",
+      "displayName": "Docker Linux x64 tests + ASan and UBSan",
+      "inherits": "docker-linux-x64-test",
+      "binaryDir": "${sourceDir}/out/build/docker-linux-x64-sanitizers",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "WEBV_ENABLE_ASAN": "ON",
+        "WEBV_ENABLE_UBSAN": "ON"
+      }
+    },
+    {
+      "name": "docker-linux-x64-analysis",
+      "displayName": "Docker Linux x64 + clang-tidy, cppcheck, and -Werror",
+      "inherits": "docker-linux-x64-test",
+      "binaryDir": "${sourceDir}/out/build/docker-linux-x64-analysis",
+      "cacheVariables": {
+        "WEBV_ENABLE_CLANG_TIDY": "ON",
+        "WEBV_ENABLE_CPPCHECK": "ON",
+        "WEBV_WARNINGS_AS_ERRORS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -154,6 +194,14 @@
     {
       "name": "x64-asan-debug",
       "configurePreset": "x64-asan-debug"
+    },
+    {
+      "name": "x64-analyze",
+      "configurePreset": "x64-analyze"
+    },
+    {
+      "name": "x64-clang-cl-ubsan",
+      "configurePreset": "x64-clang-cl-ubsan"
     },
     {
       "name": "linux-x64-gcc-debug",
@@ -178,6 +226,14 @@
     {
       "name": "docker-linux-x64-test",
       "configurePreset": "docker-linux-x64-test"
+    },
+    {
+      "name": "docker-linux-x64-sanitizers",
+      "configurePreset": "docker-linux-x64-sanitizers"
+    },
+    {
+      "name": "docker-linux-x64-analysis",
+      "configurePreset": "docker-linux-x64-analysis"
     }
   ],
   "testPresets": [
@@ -191,6 +247,13 @@
     {
       "name": "x64-asan-debug",
       "configurePreset": "x64-asan-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "x64-clang-cl-ubsan",
+      "configurePreset": "x64-clang-cl-ubsan",
       "output": {
         "outputOnFailure": true
       }
@@ -233,6 +296,13 @@
     {
       "name": "docker-linux-x64-test",
       "configurePreset": "docker-linux-x64-test",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "docker-linux-x64-sanitizers",
+      "configurePreset": "docker-linux-x64-sanitizers",
       "output": {
         "outputOnFailure": true
       }

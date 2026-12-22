@@ -2,6 +2,7 @@
 #include "api/http_server.hpp"
 #include "core/version.hpp"
 
+#include <cstdio>
 #include <iostream>
 #include <string_view>
 #include <variant>
@@ -11,13 +12,13 @@ namespace {
 
 void printUsage(std::string_view program) {
     std::cout << "Usage: " << program << " [options]\n"
-        << " --bind <address>: Address to listen on (default 127.0.0.1)\n"
-        << " --port <number>: Port to listen on (default 0, any free port)\n"
-        << " --no-browser: Do not open a browser\n"
-        << " --public-base-url <url>: Origin the browser uses to reach webv\n"
-        << " --resource-root <dir>: Directory of the static files to serve\n"
-        << " --version, -v: Show version information\n"
-        << " --help, -h: Show this help message\n";
+              << " --bind <address>: Address to listen on (default 127.0.0.1)\n"
+              << " --port <number>: Port to listen on (default 0, any free port)\n"
+              << " --no-browser: Do not open a browser\n"
+              << " --public-base-url <url>: Origin the browser uses to reach webv\n"
+              << " --resource-root <dir>: Directory of the static files to serve\n"
+              << " --version, -v: Show version information\n"
+              << " --help, -h: Show this help message\n";
 }
 
 int serve(const webv::api::CliOptions &options) {
@@ -28,15 +29,13 @@ int serve(const webv::api::CliOptions &options) {
         return 1;
     }
     const auto &binding = std::get<webv::api::ServerBinding>(started);
-    std::cout << "webv " << webv::core::version() << " listening on http://" << binding.host
-              << ':' << binding.port << std::endl;
+    std::cout << "webv " << webv::core::version() << " listening on http://" << binding.host << ':'
+              << binding.port << std::endl;
     server.wait();
     return 0;
 }
 
-}  // namespace
-
-int main(int argc, char *argv[]) {
+int run(int argc, char *argv[]) {
     std::vector<std::string_view> arguments;
     for (int i = 1; i < argc; ++i) {
         arguments.emplace_back(argv[i]);
@@ -58,4 +57,16 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     return serve(options);
+}
+
+}  // namespace
+
+// The catch-all of the main thread (ADR 0012).
+int main(int argc, char *argv[]) {
+    try {
+        return run(argc, argv);
+    } catch (...) {
+        std::fputs("webv: internal_error\n", stderr);
+        return 1;
+    }
 }

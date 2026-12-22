@@ -99,9 +99,14 @@ CI-oriented CMake options are opt-in so local builds stay fast:
 
 - `WEBV_WARNINGS_AS_ERRORS=ON` promotes first-party compiler warnings.
 - `WEBV_ENABLE_CLANG_TIDY=ON` and `WEBV_ENABLE_CPPCHECK=ON` run static analysis
-  during compilation and fail clearly when the tool is unavailable.
-- `WEBV_ENABLE_ASAN=ON` and `WEBV_ENABLE_UBSAN=ON` add sanitizer flags. MSVC
-  supports ASan but not UBSan; use GCC or Clang for UBSan.
+  during compilation and fail clearly when the tool is unavailable. `.clang-tidy`
+  selects the checks.
+- `WEBV_ENABLE_MSVC_ANALYZE=ON` runs the MSVC code analyzer (`/analyze`) during
+  compilation. It is the only analyzer that sees the Windows-only code.
+- `WEBV_ENABLE_ASAN=ON` and `WEBV_ENABLE_UBSAN=ON` add sanitizer flags, and any
+  finding ends the process. MSVC supports ASan but not UBSan. On Windows, UBSan
+  needs clang-cl, where a finding stops the process without a message; run the
+  `sanitizers` service to see the diagnostic.
 - `WEBV_ENABLE_COVERAGE=ON` enables GCC/Clang coverage and creates a `coverage`
   target that writes `coverage/coverage.xml` for Codecov plus an HTML report.
 
@@ -169,6 +174,28 @@ The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
   exist. They do not rebuild the image, so run `docker compose build backend`
   first to check current code. The `tests` service has no Docker CLI and does
   not include these checks.
+
+### Continuous Integration
+
+`.github/workflows/ci.yml` runs on every push and pull request. All jobs must
+pass:
+
+| Job | Same check locally |
+| --- | --- |
+| `lint: workflow and Dockerfile` | actionlint and hadolint, from their Docker images |
+| `linux: tests` | `docker compose run --rm --build tests` |
+| `linux: sanitizers` | `docker compose run --rm --build sanitizers` |
+| `linux: analysis` | `docker compose run --rm --build analysis` |
+| `linux: backend image` | `docker compose build backend`, then `ctest -R "webv.build.(compose|container)"` |
+| `windows: x64-debug` | Preset `x64-debug` with `-DWEBV_WARNINGS_AS_ERRORS=ON` |
+| `windows: x64-analyze` | Configure and build preset `x64-analyze` |
+| `windows: x64-asan-debug` | Preset `x64-asan-debug` |
+| `windows: x64-clang-cl-ubsan` | Preset `x64-clang-cl-ubsan`; needs clang-cl |
+
+The `linux: dependencies` job only compiles the vcpkg libraries and caches them
+for the other Linux jobs. The `analysis` service checks formatting against
+`.clang-format`, runs shellcheck on the Docker scripts, and builds with
+clang-tidy, cppcheck, and warnings as errors.
 
 ## Checkpoint 1.2: CLI And Health Route
 
