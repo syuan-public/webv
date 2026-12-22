@@ -1,0 +1,6 @@
+# Exceptions for UBSan with clang-cl. Only for code outside this repository.
+
+# wmemcmp in the Windows SDK reads a misaligned wchar_t when the standard library
+# calls it from std::filesystem::canonical. x64 allows such a read.
+[alignment]
+src:*wchar.h

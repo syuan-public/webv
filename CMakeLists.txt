@@ -161,6 +161,7 @@ if(WEBV_ENABLE_ASAN OR WEBV_ENABLE_UBSAN)
         target_compile_options(webv_project_options INTERFACE
             -fsanitize=undefined
             -fsanitize-trap=undefined
+            "-fsanitize-ignorelist=${CMAKE_CURRENT_SOURCE_DIR}/cmake/ubsan-ignorelist.txt"
         )
     else()
         set(webv_sanitizers)
