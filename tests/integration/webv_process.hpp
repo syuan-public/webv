@@ -129,6 +129,7 @@ class WebvProcess {
     explicit WebvProcess(std::vector<std::string> arguments, rlim_t addressSpaceLimit = 0) {
         arguments.insert(arguments.begin(), WEBV_EXECUTABLE_PATH);
         std::vector<char *> argv;
+        argv.reserve(arguments.size() + 1);
         for (auto &argument : arguments) {
             argv.push_back(argument.data());
         }

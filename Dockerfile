@@ -61,8 +61,36 @@ USER webv
 CMD ["ctest", "--preset", "docker-linux-x64-test"]
 
 
+# The suite with ASan and UBSan: docker compose run --rm --build sanitizers.
+FROM dependencies AS sanitizers
+
+RUN cmake --preset docker-linux-x64-sanitizers \
+    && cmake --build --preset docker-linux-x64-sanitizers \
+    && useradd --uid 10001 --no-create-home webv \
+    && chown --recursive webv:webv out
+
+USER webv
+CMD ["ctest", "--preset", "docker-linux-x64-sanitizers"]
+
+
+# Formatting, linting, and static analysis: docker compose run --rm --build analysis.
+FROM dependencies AS analysis
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        clang-format \
+        clang-tidy \
+        cppcheck \
+        shellcheck \
+    && rm -rf /var/lib/apt/lists/*
+
+CMD ["cmake/docker/run-analysis.sh"]
+
+
 FROM dependencies AS build
 
+# The pipes end in the grep that is the check itself.
+# hadolint ignore=DL4006
 RUN sed -i '/"builtin-baseline"/d' vcpkg.json \
     && cmake --preset docker-linux-x64-release \
     && cmake --build --preset docker-linux-x64-release \
@@ -102,6 +130,8 @@ USER 10001:10001
 EXPOSE 7080
 VOLUME ["/var/lib/webv"]
 
+# The redirection and the exit code need a shell.
+# hadolint ignore=DL3025
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl --fail --silent --show-error http://127.0.0.1:7080/api/health > /dev/null || exit 1
 

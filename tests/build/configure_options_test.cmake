@@ -60,6 +60,8 @@ configure(sanitizers -DWEBV_ENABLE_ASAN=ON -DWEBV_ENABLE_UBSAN=ON)
 expect_success()
 expect_flag("-fsanitize=address,undefined")
 expect_flag(-fno-omit-frame-pointer)
+# Without this, UBSan prints its findings but the tests still pass.
+expect_flag(-fno-sanitize-recover=undefined)
 
 configure(coverage -DWEBV_ENABLE_COVERAGE=ON)
 expect_success()
@@ -69,6 +71,12 @@ configure(no-tests -DBUILD_TESTING=OFF)
 expect_success()
 if(commands MATCHES "shared_library_test")
     message(FATAL_ERROR "BUILD_TESTING=OFF still compiles tests")
+endif()
+
+# This suite runs on Linux, where the MSVC analyzer never exists.
+configure(msvc-analyze -DWEBV_ENABLE_MSVC_ANALYZE=ON)
+if(result EQUAL 0 OR NOT output MATCHES "WEBV_ENABLE_MSVC_ANALYZE requires MSVC")
+    message(FATAL_ERROR "The MSVC analyzer was accepted without MSVC:\n${output}")
 endif()
 
 # A requested but missing analyzer must stop configuration. Ignore the program

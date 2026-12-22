@@ -2,6 +2,7 @@
 #include "api/http_server.hpp"
 #include "core/version.hpp"
 
+#include <cstdio>
 #include <iostream>
 #include <string_view>
 #include <variant>
@@ -34,9 +35,7 @@ int serve(const webv::api::CliOptions &options) {
     return 0;
 }
 
-}  // namespace
-
-int main(int argc, char *argv[]) {
+int run(int argc, char *argv[]) {
     std::vector<std::string_view> arguments;
     for (int i = 1; i < argc; ++i) {
         arguments.emplace_back(argv[i]);
@@ -58,4 +57,16 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     return serve(options);
+}
+
+}  // namespace
+
+// The catch-all of the main thread (ADR 0012).
+int main(int argc, char *argv[]) {
+    try {
+        return run(argc, argv);
+    } catch (...) {
+        std::fputs("webv: internal_error\n", stderr);
+        return 1;
+    }
 }

@@ -41,7 +41,7 @@ void handleIndex(const infrastructure::StaticResources &resources, const httplib
 
 // The catch-all of the request threads (ADR 0012).
 void handleEscapedException(const httplib::Request &, httplib::Response &response,
-                            std::exception_ptr) {
+                            const std::exception_ptr &) {
     std::cerr << "webv: internal_error while handling a request\n";
     response.status = 500;
     response.set_content(
