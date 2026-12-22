@@ -310,6 +310,15 @@ if(BUILD_TESTING)
     webv_configure_target(webv_tests)
     webv_copy_runtime_dependencies(webv_tests)
 
+    # Tests that run the webv executable; they use POSIX process calls.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_sources(webv_tests PRIVATE tests/integration/webv_process_test.cpp)
+        target_compile_definitions(webv_tests PRIVATE
+            WEBV_EXECUTABLE_PATH="$<TARGET_FILE:webv>"
+        )
+        add_dependencies(webv_tests webv)
+    endif()
+
     gtest_discover_tests(webv_tests
         TEST_PREFIX "webv."
         DISCOVERY_MODE PRE_TEST

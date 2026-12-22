@@ -148,6 +148,9 @@ Windows build tree or Windows `vcpkg_installed` directory to the Linux host.
 
 ### Build And Packaging Checks
 
+On Linux, `tests/integration/webv_process_test.cpp` also runs the built `webv`
+executable: serving, a busy port, `--bind`, and the `internal_error` response.
+
 The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
 
 - All platforms: the dependency list and vcpkg commit live only in the vcpkg

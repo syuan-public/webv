@@ -75,4 +75,14 @@ TEST_F(StaticResourcesOnDisk, ReturnsNothingForDirectory) {
     EXPECT_FALSE(resources.read("").has_value());
 }
 
+TEST_F(StaticResourcesOnDisk, ReturnsNothingForUnreadableFile) {
+    std::filesystem::permissions(root / "inside.txt", std::filesystem::perms::none);
+    if (std::ifstream(root / "inside.txt")) {
+        GTEST_SKIP() << "file permissions do not prevent reading here";
+    }
+    const webv::infrastructure::StaticResources resources{root};
+
+    EXPECT_FALSE(resources.read("inside.txt").has_value());
+}
+
 }  // namespace

@@ -32,7 +32,14 @@ foreach(case "none" "--version" "empty")
     if(case STREQUAL "none")
         run_webv(--public-base-url)
     elseif(case STREQUAL "empty")
-        run_webv(--public-base-url "")
+        # Not run_webv: expanding ${ARGN} drops an empty argument.
+        execute_process(
+            COMMAND "${WEBV_EXECUTABLE}" --public-base-url ""
+            RESULT_VARIABLE result
+            OUTPUT_VARIABLE output
+            ERROR_VARIABLE error
+            TIMEOUT 15
+        )
     else()
         run_webv(--public-base-url "${case}")
     endif()
