@@ -71,7 +71,7 @@ Create those target directories in the stage that first gives them code.
    development, or provide an equivalent build-tree runtime path. Apply the
    same rule to Debug and Release.
 7. Link `cpp-httplib`, `nlohmann_json`, and the platform libraries required by
-   HTTPS support. Link `GTest::gtest_main` only into the test target.
+   HTTPS support. Link `GTest::gtest` only into the test target.
 8. Put discoverable tests in CTest with `include(CTest)` and
    `gtest_discover_tests`.
 9. Keep one consistent Ninja generator per platform. Use MSVC on Windows and
@@ -175,11 +175,11 @@ The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
   first to check current code. The `tests` service has no Docker CLI and does
   not include these checks.
 
-On Windows, the symbolic link tests (`webv.StaticResourcesOnDisk.*Link*`) are
-registered only when CMake can create a link while configuring, which needs
-Developer Mode or an administrator shell. Otherwise the configure output says
-that they are left out. Configure again after enabling Developer Mode. The
-unreadable-file test does not exist on Windows.
+On Windows, `webv_tests` leaves out the symbolic link tests
+(`StaticResourcesOnDisk.*Link*`) when it cannot create a link, which needs
+Developer Mode or an administrator shell. They are then missing from CTest and
+Test Explorer instead of being reported as skipped. The unreadable-file test does
+not exist on Windows.
 
 ### Continuous Integration
 

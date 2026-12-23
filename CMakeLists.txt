@@ -322,6 +322,7 @@ if(BUILD_TESTING)
         tests/integration/health_route_test.cpp
         tests/integration/static_page_test.cpp
         tests/integration/static_resources_test.cpp
+        tests/main.cpp
         tests/unit/cli_options_test.cpp
     )
 
@@ -332,7 +333,7 @@ if(BUILD_TESTING)
     target_link_libraries(webv_tests
         PRIVATE
             webv_core
-            GTest::gtest_main
+            GTest::gtest
             httplib::httplib
             nlohmann_json::nlohmann_json
     )
@@ -360,28 +361,8 @@ if(BUILD_TESTING)
         )
     endif()
 
-    # Windows creates symbolic links only in Developer Mode or as administrator.
-    # Without that, leave the link tests out: Test Explorer shows a skip as a failure.
-    set(webv_test_filter)
-    if(WIN32)
-        string(RANDOM LENGTH 12 webv_link_suffix)
-        # The tests create their links in the temporary directory too.
-        file(TO_CMAKE_PATH "$ENV{TMP}/webv-link-${webv_link_suffix}" webv_link_probe)
-        file(CREATE_LINK "${CMAKE_CURRENT_LIST_FILE}" "${webv_link_probe}"
-            RESULT webv_link_result
-            SYMBOLIC
-        )
-        if(webv_link_result STREQUAL "0")
-            file(REMOVE "${webv_link_probe}")
-        else()
-            message(STATUS "Leaving out the symbolic link tests: ${webv_link_result}")
-            set(webv_test_filter TEST_FILTER "-StaticResourcesOnDisk.*Link*")
-        endif()
-    endif()
-
     gtest_discover_tests(webv_tests
         TEST_PREFIX "webv."
-        ${webv_test_filter}
         DISCOVERY_MODE PRE_TEST
     )
 
