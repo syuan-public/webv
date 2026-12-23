@@ -175,6 +175,12 @@ The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):
   first to check current code. The `tests` service has no Docker CLI and does
   not include these checks.
 
+On Windows, the symbolic link tests (`webv.StaticResourcesOnDisk.*Link*`) are
+registered only when CMake can create a link while configuring, which needs
+Developer Mode or an administrator shell. Otherwise the configure output says
+that they are left out. Configure again after enabling Developer Mode. The
+unreadable-file test does not exist on Windows.
+
 ### Continuous Integration
 
 `.github/workflows/ci.yml` runs on every push and pull request. All jobs must

@@ -75,6 +75,8 @@ TEST_F(StaticResourcesOnDisk, ReturnsNothingForDirectory) {
     EXPECT_FALSE(resources.read("").has_value());
 }
 
+#ifndef _WIN32
+// Not on Windows: std::filesystem::permissions can only make a file read-only there.
 TEST_F(StaticResourcesOnDisk, ReturnsNothingForUnreadableFile) {
     std::filesystem::permissions(root / "inside.txt", std::filesystem::perms::none);
     if (std::ifstream(root / "inside.txt")) {
@@ -84,5 +86,6 @@ TEST_F(StaticResourcesOnDisk, ReturnsNothingForUnreadableFile) {
 
     EXPECT_FALSE(resources.read("inside.txt").has_value());
 }
+#endif
 
 }  // namespace
