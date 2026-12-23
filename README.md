@@ -71,15 +71,45 @@ documented startup-secret exchange nor a web interface.
 
 ## Windows
 
-Use a Visual Studio x64 developer shell, so that `cl.exe`, CMake, and Ninja are
-available. Install the libraries with vcpkg, then build and test:
+Install the libraries with vcpkg once, from the repository root:
 
 ```powershell
 C:\vcpkg\vcpkg.exe install --triplet x64-windows
+```
+
+### Visual Studio
+
+1. Open the repository with **File > Open > Folder**.
+2. Select the configure preset **Windows x64-Debug** and wait for
+   CMake to finish.
+3. Build with **Build > Build All**.
+4. Run the tests from **Test > Test Explorer**.
+5. Select `webv.exe` as the startup item and press `Ctrl+F5` to run it.
+
+The commands below also work in the Visual Studio terminal (**View > Terminal**),
+without the environment step.
+
+### PowerShell
+
+Load the Visual Studio x64 environment, so that `cl.exe`, CMake, and Ninja are
+available:
+
+```powershell
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vs = & $vswhere -latest -products * -property installationPath
+& "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+```
+
+Build, test, and run:
+
+```powershell
 cmake --preset x64-debug
 cmake --build --preset x64-debug
 ctest --preset x64-debug --output-on-failure
+.\out\build\x64-debug\webv.exe --port 7311
 ```
+
+### Release Build
 
 Build and install a release, then run it:
 
