@@ -124,9 +124,9 @@ Expected:
 - The created service container reports user `10001:10001` and
   `ReadonlyRootfs=true`.
 
-This is build and install acceptance only. The service answers `/api/health`,
-but container health and browser flow are not accepted until Stage 1 provides the
-documented startup-secret route.
+This is build and install acceptance only. The service answers `/api/health` and
+signs a browser in, but the browser flow is accepted separately, in
+Checkpoint 10.5.
 
 ### Frontend
 

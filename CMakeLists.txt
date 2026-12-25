@@ -214,14 +214,24 @@ if(WEBV_ENABLE_COVERAGE)
 endif()
 
 add_library(webv_core SHARED
+    src/api/auth_middleware.cpp
+    src/api/auth_middleware.hpp
     src/api/cli_options.cpp
     src/api/cli_options.hpp
     src/api/health.cpp
     src/api/health.hpp
     src/api/http_server.cpp
     src/api/http_server.hpp
+    src/api/origin.cpp
+    src/api/origin.hpp
+    src/api/session_store.cpp
+    src/api/session_store.hpp
     src/core/version.cpp
     src/core/version.hpp
+    src/infrastructure/browser.cpp
+    src/infrastructure/browser.hpp
+    src/infrastructure/secure_random.cpp
+    src/infrastructure/secure_random.hpp
     src/infrastructure/static_resources.cpp
     src/infrastructure/static_resources.hpp
 )
@@ -254,6 +264,7 @@ target_link_libraries(webv_core
         nlohmann_json::nlohmann_json
         CURL::libcurl
         utf8proc::utf8proc
+        $<$<BOOL:${WIN32}>:bcrypt>
 )
 
 webv_configure_target(webv_core)
@@ -320,10 +331,12 @@ if(BUILD_TESTING)
     add_executable(webv_tests
         tests/build/shared_library_test.cpp
         tests/integration/health_route_test.cpp
+        tests/integration/session_test.cpp
         tests/integration/static_page_test.cpp
         tests/integration/static_resources_test.cpp
         tests/main.cpp
         tests/unit/cli_options_test.cpp
+        tests/unit/session_store_test.cpp
     )
 
     target_compile_definitions(webv_tests PRIVATE

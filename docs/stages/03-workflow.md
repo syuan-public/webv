@@ -1,4 +1,4 @@
-# Chapter 3: Learning And Implementation Workflow
+# Chapter 3: Implementation Workflow
 
 ## Goal
 

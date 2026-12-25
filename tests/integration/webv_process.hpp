@@ -99,6 +99,19 @@ class WebvProcess {
         return static_cast<int>(code);
     }
 
+    // Stops the child and returns the output that was not read yet.
+    std::string stopAndReadRest() {
+        TerminateProcess(process_, 1);
+        WaitForSingleObject(process_, INFINITE);
+        std::string rest;
+        char next = 0;
+        DWORD count = 0;
+        while (ReadFile(output_, &next, 1, &count, nullptr) && count == 1) {
+            rest += next;
+        }
+        return rest;
+    }
+
   private:
     // An anonymous pipe has no timed read, so poll it.
     bool waitForOutput() {
@@ -189,6 +202,19 @@ class WebvProcess {
         const pid_t waited = waitpid(pid_, &status, 0);
         pid_ = -1;
         return waited > 0 && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    }
+
+    // Stops the child and returns the output that was not read yet.
+    std::string stopAndReadRest() {
+        kill(pid_, SIGKILL);
+        waitpid(pid_, nullptr, 0);
+        pid_ = -1;
+        std::string rest;
+        char next = 0;
+        while (read(output_, &next, 1) == 1) {
+            rest += next;
+        }
+        return rest;
     }
 
   private:

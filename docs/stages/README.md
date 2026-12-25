@@ -13,7 +13,7 @@ Read the chapters in order the first time:
 
 1. [Orientation](01-orientation.md)
 2. [Environment and smoke tests](02-environment.md)
-3. [Learning and implementation workflow](03-learning-workflow.md)
+3. [Learning and implementation workflow](03-workflow.md)
 4. [Stage 1: build skeleton](04-stage-1-build-skeleton.md)
 5. [Stage 2: domain core](05-stage-2-domain-core.md)
 6. [Stage 3: fake vertical slice](06-stage-3-vertical-slice.md)
@@ -36,15 +36,15 @@ plugin or a stable ABI.
 The accepted control pack describes:
 
 - Stage 1 is in progress: the shared-library build skeleton (`src/core`,
-  `src/main.cpp`, `tests/build`) exists, and the service parses its CLI options
-  and serves `GET /api/health`. No graph, OpenSERP, or frontend application
-  yet.
+  `src/main.cpp`, `tests/build`) exists, and the service parses its CLI options,
+  serves `GET /api/health` and a development page, and signs a browser in with
+  the startup secret. No graph, OpenSERP, or frontend application yet.
 - No durable test fixtures yet.
 - A minimal build workspace with a root `Dockerfile`,
   `docker-compose.yml`, `.dockerignore`, and the
   `docker-linux-x64-release` preset.
-- A Linux x64 backend image build/install path that is testable now, but not a
-  browser-ready service until Stage 1 implements the startup-secret route.
+- A Linux x64 backend image build/install path that is testable now. A browser
+  can sign in to the container, but the image has no web interface yet.
 - Two targets, the Docker image and Windows x64. The Compose `tests` service
   runs the suite for the first, the `x64-debug` preset for the second.
 - Optional native Linux presets for editing without Docker.

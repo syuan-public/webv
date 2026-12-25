@@ -1,9 +1,11 @@
 #include "api/cli_options.hpp"
 #include "api/http_server.hpp"
 #include "core/version.hpp"
+#include "infrastructure/browser.hpp"
 
 #include <cstdio>
 #include <iostream>
+#include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -14,11 +16,20 @@ void printUsage(std::string_view program) {
     std::cout << "Usage: " << program << " [options]\n"
               << " --bind <address>: Address to listen on (default 127.0.0.1)\n"
               << " --port <number>: Port to listen on (default 0, any free port)\n"
-              << " --no-browser: Do not open a browser\n"
+              << " --no-browser: Print the sign-in link instead of opening a browser\n"
               << " --public-base-url <url>: Origin the browser uses to reach webv\n"
               << " --resource-root <dir>: Directory of the static files to serve\n"
               << " --version, -v: Show version information\n"
               << " --help, -h: Show this help message\n";
+}
+
+// The only place that may show the startup secret, and only once (ADR 0008).
+void offerSession(const std::string &launchUrl, bool openBrowser) {
+    if (openBrowser && webv::infrastructure::openBrowser(launchUrl)) {
+        return;
+    }
+    std::cout << "Open this link within 5 minutes to sign in; it works once: " << launchUrl
+              << std::endl;
 }
 
 int serve(const webv::api::CliOptions &options) {
@@ -31,6 +42,7 @@ int serve(const webv::api::CliOptions &options) {
     const auto &binding = std::get<webv::api::ServerBinding>(started);
     std::cout << "webv " << webv::core::version() << " listening on http://" << binding.host << ':'
               << binding.port << std::endl;
+    offerSession(binding.launchUrl, options.openBrowser);
     server.wait();
     return 0;
 }

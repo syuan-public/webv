@@ -7,12 +7,15 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+#include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <random>
 #include <string>
 #include <system_error>
+#include <thread>
 
 namespace {
 
@@ -43,6 +46,94 @@ TEST(WebvProcess, ServesHealthAndTheDevelopmentPage) {
     ASSERT_TRUE(page);
     EXPECT_EQ(page->status, 200);
 }
+
+// The one place where the startup secret is shown (ADR 0008).
+TEST(WebvProcess, PrintsTheLaunchUrlOnceWithNoBrowser) {
+    WebvProcess webv({"--no-browser", "--public-base-url", "http://127.0.0.1:7080"});
+    const auto port = listeningPort(webv.readLine(), "127.0.0.1");
+    ASSERT_NE(port, 0);
+    const auto line = webv.readLine();
+    const auto url = line.find("http://127.0.0.1:7080/api/session/launch?secret=");
+    ASSERT_NE(url, std::string::npos) << line;
+
+    httplib::Client client("127.0.0.1", port);
+    const auto target = line.substr(line.find("/api/", url));
+    const auto launched = client.Get(target);
+    const auto again = client.Get(target);
+
+    ASSERT_TRUE(launched);
+    EXPECT_EQ(launched->status, 303);
+    ASSERT_TRUE(again);
+    EXPECT_EQ(again->status, 401);
+    EXPECT_EQ(webv.stopAndReadRest(), "");
+}
+
+TEST(WebvProcess, ExitsWithAnErrorWhenThePublicBaseUrlIsInvalid) {
+    WebvProcess webv({"--no-browser", "--public-base-url", "127.0.0.1:7080"});
+
+    const auto line = webv.readLine();
+    ASSERT_NE(line.find("--public-base-url"), std::string::npos) << line;  // or it never exits
+    EXPECT_EQ(webv.exitCode(), 1);
+}
+
+#ifndef _WIN32
+// Linux only: Windows opens the browser through the shell, not a program on PATH.
+class WebvProcessWithBrowser : public ::testing::Test {
+  protected:
+    void SetUp() override {
+        directory = std::filesystem::temp_directory_path()
+            / ("webv-browser-" + std::to_string(std::random_device{}()));
+        ASSERT_TRUE(std::filesystem::create_directories(directory));
+        const char *path = std::getenv("PATH");
+        oldPath = path == nullptr ? "" : path;
+        setenv("PATH", (directory.string() + ":" + oldPath).c_str(), 1);
+    }
+
+    void TearDown() override {
+        setenv("PATH", oldPath.c_str(), 1);
+        std::error_code ignored;
+        std::filesystem::remove_all(directory, ignored);
+    }
+
+    // The program that webv finds instead of the system's browser launcher.
+    void installLauncher(const std::string &script) const {
+        const auto launcher = directory / "xdg-open";
+        std::ofstream(launcher) << "#!/bin/sh\n" << script << '\n';
+        std::filesystem::permissions(launcher, std::filesystem::perms::owner_all);
+    }
+
+    std::filesystem::path directory;
+    std::string oldPath;
+};
+
+TEST_F(WebvProcessWithBrowser, OpensTheLaunchUrlWithoutPrintingIt) {
+    const auto opened = directory / "opened";
+    installLauncher("echo \"$1\"; echo \"$1\" > '" + opened.string() + ".part'; mv '"
+                    + opened.string() + ".part' '" + opened.string() + "'");
+    WebvProcess webv({});
+    const auto port = listeningPort(webv.readLine(), "127.0.0.1");
+    ASSERT_NE(port, 0);
+
+    for (int i = 0; i < 500 && !std::filesystem::exists(opened); ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    std::string url;
+    std::getline(std::ifstream(opened), url);
+
+    const auto origin = "http://127.0.0.1:" + std::to_string(port);
+    EXPECT_EQ(url.rfind(origin + "/api/session/launch?secret=", 0), 0U) << url;
+    EXPECT_EQ(webv.stopAndReadRest(), "");
+}
+
+TEST_F(WebvProcessWithBrowser, PrintsTheLaunchUrlWhenNoBrowserOpens) {
+    installLauncher("exit 3");
+    WebvProcess webv({});
+    ASSERT_NE(listeningPort(webv.readLine(), "127.0.0.1"), 0);
+
+    const auto line = webv.readLine();
+    EXPECT_NE(line.find("/api/session/launch?secret="), std::string::npos) << line;
+}
+#endif
 
 TEST(WebvProcess, ExitsWithAnErrorWhenThePortIsTaken) {
     WebvProcess first({"--no-browser"});
@@ -110,6 +201,7 @@ TEST(WebvProcess, AnswersInternalErrorWhenAHandlerThrows) {
         WebvProcess webv({"--no-browser", "--resource-root", root.string()}, rlim_t{256} << 20);
         const auto port = listeningPort(webv.readLine(), "127.0.0.1");
         EXPECT_NE(port, 0);
+        webv.readLine();  // the launch URL
 
         httplib::Client client("127.0.0.1", port);
         client.set_read_timeout(30);
