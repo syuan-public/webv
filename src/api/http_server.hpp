@@ -13,6 +13,7 @@ namespace webv::api {
 struct ServerBinding {
     std::string host = "";
     std::uint16_t port = 0;
+    std::string launchUrl = "";  // holds the startup secret: never log it
 };
 
 struct StartError {

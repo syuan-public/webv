@@ -28,11 +28,14 @@ cookie and returns `303` with `Location: /`. An invalid, used, or expired
 secret returns `401 unauthorized`.
 
 Native launches open the launch URL in the default browser. With
-`--no-browser` (container, remote Linux, dev) the service prints the launch URL
-once to standard output and never writes it to log files.
+`--no-browser` (container, remote Linux, dev), or when no browser opens, the
+service prints the launch URL once to standard output and never writes it to log
+files.
 
 REST and SSE requests without a valid session return `401`. `GET /api/health`
-and the launch route are the only unauthenticated routes. Sessions last until
+and the launch route are the only unauthenticated routes under `/api`. Static
+files such as `GET /` need no session, because they hold no user data; they are
+still subject to the `Host` check. Sessions last until
 logout or service exit. `POST /api/session/logout` returns `204`.
 
 ## Common Error Shape

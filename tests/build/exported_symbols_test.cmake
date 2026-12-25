@@ -6,8 +6,13 @@ set(expected
     "webv::api::HttpServer::stop()"
     "webv::api::HttpServer::wait()"
     "webv::api::HttpServer::~HttpServer()"
+    "webv::api::SessionStore::SessionStore(webv::api::SessionTokens, std::chrono::time_point<std::chrono::_V2::steady_clock, std::chrono::duration<long, std::ratio<1l, 1000000000l> > >)"
+    "webv::api::SessionStore::isAuthenticated(std::basic_string_view<char, std::char_traits<char> >) const"
+    "webv::api::SessionStore::redeem(std::basic_string_view<char, std::char_traits<char> >, std::chrono::time_point<std::chrono::_V2::steady_clock, std::chrono::duration<long, std::ratio<1l, 1000000000l> > >)"
+    "webv::api::SessionStore::revoke()"
     "webv::api::parseCliOptions(std::span<std::basic_string_view<char, std::char_traits<char> > const, 18446744073709551615ul>)"
     "webv::core::version()"
+    "webv::infrastructure::openBrowser(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)"
     "webv::infrastructure::StaticResources::StaticResources(std::filesystem::__cxx11::path)"
     "webv::infrastructure::StaticResources::read[abi:cxx11](std::basic_string_view<char, std::char_traits<char> >) const"
 )

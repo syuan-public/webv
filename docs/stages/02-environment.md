@@ -186,8 +186,9 @@ on another machine; set a reachable base URL instead.
 
 The health check expects `http://127.0.0.1:7080/api/health`, which the service
 now answers. This step accepts test, image build, and install evidence only. Do
-not treat `docker compose up` or a health status as browser-facing acceptance
-until Stage 1 implements the documented startup-secret flow.
+not treat `docker compose up` or a health status as browser-facing acceptance:
+that also needs the sign-in of
+[Checkpoint 1.4](04-stage-1-build-skeleton.md#checkpoint-14-local-session-boundary).
 
 Two optional services run the other Linux checks of the CI pipeline:
 

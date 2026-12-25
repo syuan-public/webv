@@ -399,8 +399,11 @@ The launch route is settled in `docs/api.md` and
 
 - `GET /api/session/launch?secret=...` sets the cookie and answers `303` to `/`.
 - The startup secret is single-use and expires 300 seconds after startup.
-- With `--no-browser` the launch URL is printed once to standard output and
-  never written to a log file.
+- A native launch opens the launch URL in the default browser.
+- With `--no-browser`, or when no browser opens, the launch URL is printed once
+  to standard output and never written to a log file.
+- Everything under `/api` except health and launch needs a session. Static files
+  do not, because they hold no user data.
 - `Host` must match the public base URL authority or the bound loopback
   authority; otherwise `403 forbidden`.
 - The cookie is `webv_session_<public-port>`.
@@ -414,6 +417,13 @@ Add:
 - `src/api/session_store.cpp`
 - `src/api/auth_middleware.hpp`
 - `src/api/auth_middleware.cpp`
+- `src/api/origin.hpp`
+- `src/api/origin.cpp`
+- `src/infrastructure/secure_random.hpp`
+- `src/infrastructure/secure_random.cpp`
+- `src/infrastructure/browser.hpp`
+- `src/infrastructure/browser.cpp`
+- `tests/unit/session_store_test.cpp`
 - `tests/integration/session_test.cpp`
 
 Suggested responsibilities:
@@ -421,35 +431,46 @@ Suggested responsibilities:
 ```cpp
 class SessionStore {
   public:
-    SessionId createSession(std::chrono::system_clock::time_point now);
-    bool isAuthenticated(std::string_view sessionId,
-                         std::chrono::system_clock::time_point now) const;
-    void revoke(std::string_view sessionId);
+    SessionStore(SessionTokens tokens, TimePoint startedAt);
+    bool redeem(std::string_view startupSecret, TimePoint now);
+    bool isAuthenticated(std::string_view sessionId) const;
+    void revoke();
 };
 
-bool constantTimeEquals(std::string_view supplied,
-                        std::string_view expected);
+std::optional<Origin> parseOrigin(std::string_view url);
+std::optional<std::string> makeRandomToken();
+bool openBrowser(const std::string &url);
 ```
 
-Generate the startup secret and session IDs with a cryptographically secure
-random source. Do not log either value. The single permitted disclosure is the
-one-time launch URL printed to standard output under `--no-browser`.
+The startup secret works once, so a service run has at most one session, and the
+store holds one. It takes the time as an argument, so that a test can check the
+expiry without waiting. Use a steady clock: a change of the system time must not
+extend the secret.
+
+Generate the startup secret and the session ID with the operating system's secure
+random source (`getentropy` on Linux, `BCryptGenRandom` on Windows), and compare
+them in constant time. Do not log either value. The single permitted disclosure
+is the one-time launch URL printed to standard output.
 
 ### Code Steps
 
-1. Generate the startup secret during process startup.
+1. Generate the startup secret and the session ID during process startup. Reject
+   a `--public-base-url` that is not an http or https origin.
 2. Validate the secret only on `/api/session/launch`; mark it used on first
    success and reject it after 300 seconds.
-3. Create an opaque session ID and set it as the `HttpOnly`,
+3. Set the session ID as the `HttpOnly`,
    `SameSite=Strict`, `Path=/` cookie `webv_session_<public-port>`.
 4. Reject invalid, used, or expired startup secrets without creating a session.
 5. Add a `Host` check before routing, then middleware that checks the session
    cookie for protected routes.
 6. Leave `/api/health` and the launch route outside the session middleware.
-7. Add one protected test route or test-only handler that returns `200` only
-   after authentication.
+7. Require a session for every `/api` path by default, so that a new route is
+   protected without further code. An unknown path then answers `401` without a
+   session and `404` with one, which the tests use as the protected route.
 8. Redirect to a clean URL so the startup secret does not remain in the address
    bar.
+9. Open the launch URL in the default browser unless `--no-browser` is set.
+   Discard the launcher's output, which can repeat the URL.
 
 ### Test Contract
 
@@ -462,6 +483,30 @@ one-time launch URL printed to standard output under `--no-browser`.
 - A valid cookie reaches the protected test route.
 - Health succeeds without the cookie.
 - The startup secret does not appear in the redirect target or logs.
+- A native launch passes the launch URL to the browser and does not print it.
+  This runs on Linux only, with a stand-in for `xdg-open`; on Windows, check it
+  by hand.
+
+### Verification
+
+Run both test suites as in Checkpoint 1.2. Then, on Windows, from the repository
+root:
+
+```powershell
+.\out\build\x64-debug\webv.exe --port 7311 --resource-root resources/dev
+```
+
+The browser opens, and the address bar ends at `http://127.0.0.1:7311/` without
+the secret. The browser's developer tools show the cookie `webv_session_7311`.
+
+For the container, open the link from the log. The image has no page yet, so `/`
+answers `404` after the sign-in:
+
+```powershell
+docker compose up -d --build backend
+docker compose logs backend
+docker compose down
+```
 
 ### Gate
 

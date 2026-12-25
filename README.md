@@ -66,8 +66,9 @@ The container contract is:
   `http://host.docker.internal:7000`.
 - Recovery data: the `webv-data` volume mounted at `/var/lib/webv`.
 
-The image is not a browser-ready service yet: the service implements neither the
-documented startup-secret exchange nor a web interface.
+`docker compose logs backend` shows a sign-in link, which works once and for
+5 minutes after the start. For a new link, restart the service. The image has no
+web interface yet, so the link leads to an empty page.
 
 ## Windows
 
@@ -106,7 +107,7 @@ Build, test, and run:
 cmake --preset x64-debug
 cmake --build --preset x64-debug
 ctest --preset x64-debug --output-on-failure
-.\out\build\x64-debug\webv.exe --port 7311
+.\out\build\x64-debug\webv.exe --port 7311 --resource-root resources/dev
 ```
 
 ### Release Build
@@ -117,7 +118,7 @@ Build and install a release, then run it:
 cmake --preset x64-release
 cmake --build --preset x64-release
 cmake --install out/build/x64-release
-.\bin\webv.exe --port 7311
+.\bin\webv.exe --port 7311 --no-browser
 ```
 
 The release preset installs into the repository root: `webv.exe` and its DLLs go
@@ -126,7 +127,9 @@ also turns tests off; [Chapter 10](docs/manual/10-release-and-next-steps.md)
 covers testing a release build.
 
 The service listens on `127.0.0.1` only. Without `--port`, it picks a free port
-and prints the address. Stop it with `Ctrl+C`. To check that it is up, open
+and prints the address. It then opens the browser and signs it in; with
+`--no-browser` it prints a sign-in link instead, which works once and for
+5 minutes. Stop it with `Ctrl+C`. To check that it is up, open
 `http://127.0.0.1:7311/api/health`. Run with `--help` to list all options.
 
 ## Linux Without Docker
@@ -142,7 +145,7 @@ sudo apt-get install -y build-essential cmake ninja-build pkg-config \
 cmake --preset linux-x64-gcc-debug
 cmake --build --preset linux-x64-gcc-debug
 ctest --preset linux-x64-gcc-debug --output-on-failure
-./out/build/linux-x64-gcc-debug/webv --port 7311
+./out/build/linux-x64-gcc-debug/webv --port 7311 --resource-root resources/dev
 ```
 
 [Chapter 2](docs/manual/02-environment.md) covers vcpkg on Linux, Clang, and
