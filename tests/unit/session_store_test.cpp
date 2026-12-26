@@ -14,11 +14,11 @@ class SessionStoreTest : public ::testing::Test {
     webv::api::SessionStore store{{.startupSecret = "secret", .sessionId = "session"}, startup};
 };
 
-TEST_F(SessionStoreTest, HasNoSessionBeforeTheSecretIsRedeemed) {
+TEST_F(SessionStoreTest, HasNoSessionBeforeSecretIsRedeemed) {
     EXPECT_FALSE(store.isAuthenticated("session"));
 }
 
-TEST_F(SessionStoreTest, StartsASessionForTheRightSecret) {
+TEST_F(SessionStoreTest, StartsSessionForRightSecret) {
     EXPECT_TRUE(store.redeem("secret", startup));
 
     EXPECT_TRUE(store.isAuthenticated("session"));
@@ -27,7 +27,7 @@ TEST_F(SessionStoreTest, StartsASessionForTheRightSecret) {
     EXPECT_FALSE(store.isAuthenticated(""));
 }
 
-TEST_F(SessionStoreTest, AWrongSecretStartsNothingAndLeavesTheRightOneUsable) {
+TEST_F(SessionStoreTest, WrongSecretStartsNothingAndLeavesRightOneUsable) {
     EXPECT_FALSE(store.redeem("secreT", startup));
     EXPECT_FALSE(store.redeem("", startup));
     EXPECT_FALSE(store.isAuthenticated("session"));
@@ -35,23 +35,23 @@ TEST_F(SessionStoreTest, AWrongSecretStartsNothingAndLeavesTheRightOneUsable) {
     EXPECT_TRUE(store.redeem("secret", startup));
 }
 
-TEST_F(SessionStoreTest, TheSecretWorksOnce) {
+TEST_F(SessionStoreTest, SecretWorksOnce) {
     ASSERT_TRUE(store.redeem("secret", startup));
 
     EXPECT_FALSE(store.redeem("secret", startup));
     EXPECT_TRUE(store.isAuthenticated("session"));
 }
 
-TEST_F(SessionStoreTest, TheSecretWorksUntilItsLifetimeEnds) {
+TEST_F(SessionStoreTest, SecretWorksUntilItsLifetimeEnds) {
     EXPECT_TRUE(store.redeem("secret", startup + 300s - 1ms));
 }
 
-TEST_F(SessionStoreTest, TheSecretExpiresAfterFiveMinutes) {
+TEST_F(SessionStoreTest, SecretExpiresAfterFiveMinutes) {
     EXPECT_FALSE(store.redeem("secret", startup + 300s));
     EXPECT_FALSE(store.isAuthenticated("session"));
 }
 
-TEST_F(SessionStoreTest, ARevokedSessionCannotBeStartedAgain) {
+TEST_F(SessionStoreTest, RevokedSessionCannotBeStartedAgain) {
     ASSERT_TRUE(store.redeem("secret", startup));
 
     store.revoke();

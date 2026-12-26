@@ -41,7 +41,7 @@ TEST_F(StaticPage, ContainsDevelopmentShellText) {
     EXPECT_NE(response->body.find("webv development shell"), std::string::npos);
 }
 
-TEST_F(StaticPage, ReturnsNotFoundWhenThePageIsMissing) {
+TEST_F(StaticPage, ReturnsNotFoundWhenPageIsMissing) {
     webv::api::HttpServer serverWithoutPage{webv::api::CliOptions{
         .resourceRoot = std::filesystem::path(WEBV_DEV_RESOURCE_ROOT) / "does-not-exist"}};
     const auto started = serverWithoutPage.start();

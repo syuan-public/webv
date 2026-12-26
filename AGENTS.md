@@ -13,7 +13,7 @@ These rules apply to every contributor, including AI coding agents.
   when they contain real code, tests, or assets.
 - The documents in `docs/` are the source of truth for architecture and public
   contracts.
-- Keep `docs/manual/` synchronized when a workflow, command, checkpoint, or
+- Keep `docs/stages/` synchronized when a workflow, command, checkpoint, or
   acceptance condition changes.
 
 ## Non-Negotiable Boundaries

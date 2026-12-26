@@ -59,7 +59,7 @@ class SessionBoundary : public ::testing::Test {
     webv::api::ServerBinding binding{};
 };
 
-TEST_F(SessionBoundary, LaunchUrlUsesTheBoundOriginByDefault) {
+TEST_F(SessionBoundary, LaunchUrlUsesBoundOriginByDefault) {
     const auto prefix =
         "http://127.0.0.1:" + std::to_string(binding.port) + "/api/session/launch?secret=";
 
@@ -68,14 +68,14 @@ TEST_F(SessionBoundary, LaunchUrlUsesTheBoundOriginByDefault) {
     EXPECT_EQ(binding.launchUrl.size(), prefix.size() + 64);
 }
 
-TEST_F(SessionBoundary, EveryStartHasItsOwnSecret) {
+TEST_F(SessionBoundary, EveryStartHasOwnSecret) {
     const auto first = launchTarget();
     start({});
 
     EXPECT_NE(first, launchTarget());
 }
 
-TEST_F(SessionBoundary, ProtectedRoutesNeedACookie) {
+TEST_F(SessionBoundary, ProtectedRoutesNeedCookie) {
     const auto response = get(protectedRoute);
 
     ASSERT_TRUE(response);
@@ -85,7 +85,7 @@ TEST_F(SessionBoundary, ProtectedRoutesNeedACookie) {
     EXPECT_EQ(errorCode(response->body), "unauthorized");
 }
 
-TEST_F(SessionBoundary, AMadeUpCookieIsRejected) {
+TEST_F(SessionBoundary, MadeUpCookieIsRejected) {
     const auto signedIn = signIn();
     const auto response = get(protectedRoute, {{"Cookie", cookieName() + "=0123"}});
 
@@ -93,7 +93,7 @@ TEST_F(SessionBoundary, AMadeUpCookieIsRejected) {
     EXPECT_EQ(response->status, 401);
 }
 
-TEST_F(SessionBoundary, HealthAndThePageNeedNoSession) {
+TEST_F(SessionBoundary, HealthAndPageNeedNoSession) {
     const auto health = get("/api/health");
     const auto page = get("/");
 
@@ -103,7 +103,7 @@ TEST_F(SessionBoundary, HealthAndThePageNeedNoSession) {
     EXPECT_EQ(page->status, 200);
 }
 
-TEST_F(SessionBoundary, LaunchSetsTheCookieAndRedirectsToACleanUrl) {
+TEST_F(SessionBoundary, LaunchSetsCookieAndRedirectsToCleanUrl) {
     const auto response = get(launchTarget());
 
     ASSERT_TRUE(response);
@@ -120,14 +120,14 @@ TEST_F(SessionBoundary, LaunchSetsTheCookieAndRedirectsToACleanUrl) {
     EXPECT_EQ(cookie.find(secret), std::string::npos);
 }
 
-TEST_F(SessionBoundary, TheCookieOpensProtectedRoutes) {
+TEST_F(SessionBoundary, CookieOpensProtectedRoutes) {
     const auto response = get(protectedRoute, signIn());
 
     ASSERT_TRUE(response);
     EXPECT_EQ(response->status, 404);  // past the session check, and no such route
 }
 
-TEST_F(SessionBoundary, AWrongOrMissingSecretCreatesNoSession) {
+TEST_F(SessionBoundary, WrongOrMissingSecretCreatesNoSession) {
     for (const auto *target : {"/api/session/launch?secret=wrong", "/api/session/launch"}) {
         const auto response = get(target);
 
@@ -138,7 +138,7 @@ TEST_F(SessionBoundary, AWrongOrMissingSecretCreatesNoSession) {
     }
 }
 
-TEST_F(SessionBoundary, TheSecretWorksOnce) {
+TEST_F(SessionBoundary, SecretWorksOnce) {
     const auto signedIn = signIn();
     const auto second = get(launchTarget());
     const auto stillSignedIn = get(protectedRoute, signedIn);
@@ -150,7 +150,7 @@ TEST_F(SessionBoundary, TheSecretWorksOnce) {
     EXPECT_EQ(stillSignedIn->status, 404);
 }
 
-TEST_F(SessionBoundary, LogoutRevokesTheSessionAndClearsTheCookie) {
+TEST_F(SessionBoundary, LogoutRevokesSessionAndClearsCookie) {
     const auto signedIn = signIn();
     const auto response = logout(signedIn);
     const auto afterwards = get(protectedRoute, signedIn);
@@ -164,7 +164,7 @@ TEST_F(SessionBoundary, LogoutRevokesTheSessionAndClearsTheCookie) {
     EXPECT_EQ(afterwards->status, 401);
 }
 
-TEST_F(SessionBoundary, LogoutNeedsASession) {
+TEST_F(SessionBoundary, LogoutNeedsSession) {
     const auto signedIn = signIn();
     const auto response = logout({});
     const auto stillSignedIn = get(protectedRoute, signedIn);
@@ -175,7 +175,7 @@ TEST_F(SessionBoundary, LogoutNeedsASession) {
     EXPECT_EQ(stillSignedIn->status, 404);
 }
 
-TEST_F(SessionBoundary, AForeignHostIsRejectedOnEveryRoute) {
+TEST_F(SessionBoundary, ForeignHostIsRejectedOnEveryRoute) {
     const auto port = std::to_string(binding.port);
     const auto signedIn = signIn();
     for (const auto &host :
@@ -193,7 +193,7 @@ TEST_F(SessionBoundary, AForeignHostIsRejectedOnEveryRoute) {
     }
 }
 
-TEST_F(SessionBoundary, AForeignHostCannotUseUpTheSecret) {
+TEST_F(SessionBoundary, ForeignHostCannotUseUpSecret) {
     const auto foreign = get(launchTarget(), {{"Host", "evil.example"}});
     const auto own = get(launchTarget());
 
@@ -203,7 +203,7 @@ TEST_F(SessionBoundary, AForeignHostCannotUseUpTheSecret) {
     EXPECT_EQ(own->status, 303);
 }
 
-TEST_F(SessionBoundary, ThePublicBaseUrlSetsTheLaunchUrlHostAndCookieName) {
+TEST_F(SessionBoundary, PublicBaseUrlSetsLaunchUrlHostAndCookieName) {
     start({.publicBaseUrl = "http://LocalHost:9999/"});
 
     EXPECT_EQ(binding.launchUrl.rfind("http://localhost:9999/api/session/launch?secret=", 0), 0U)
@@ -214,7 +214,7 @@ TEST_F(SessionBoundary, ThePublicBaseUrlSetsTheLaunchUrlHostAndCookieName) {
     EXPECT_EQ(response->get_header_value("Set-Cookie").rfind("webv_session_9999=", 0), 0U);
 }
 
-TEST_F(SessionBoundary, ThePublicAndTheBoundHostAreBothAllowed) {
+TEST_F(SessionBoundary, PublicAndBoundHostAreBothAllowed) {
     start({.publicBaseUrl = "http://localhost:9999"});
 
     for (const auto &host : {std::string("localhost:9999"), std::string("LOCALHOST:9999"),
@@ -226,7 +226,7 @@ TEST_F(SessionBoundary, ThePublicAndTheBoundHostAreBothAllowed) {
 }
 
 // Browsers leave the default port out of the Host header.
-TEST_F(SessionBoundary, ThePublicBaseUrlMayUseADefaultPort) {
+TEST_F(SessionBoundary, PublicBaseUrlMayUseDefaultPort) {
     start({.publicBaseUrl = "http://localhost"});
 
     const auto response = get(launchTarget(), {{"Host", "localhost"}});
@@ -236,7 +236,7 @@ TEST_F(SessionBoundary, ThePublicBaseUrlMayUseADefaultPort) {
 }
 
 // The container binds every interface, and its health check uses loopback.
-TEST_F(SessionBoundary, AWildcardBindIsReachedThroughLoopback) {
+TEST_F(SessionBoundary, WildcardBindIsReachedThroughLoopback) {
     start({.bindAddress = "0.0.0.0"});
     const auto loopback = "127.0.0.1:" + std::to_string(binding.port);
     const auto wildcard = "0.0.0.0:" + std::to_string(binding.port);
@@ -251,7 +251,7 @@ TEST_F(SessionBoundary, AWildcardBindIsReachedThroughLoopback) {
     EXPECT_EQ(rejected->status, 403);
 }
 
-TEST(PublicBaseUrl, StopsTheStartWhenItIsNotAnOrigin) {
+TEST(PublicBaseUrl, StopsStartWhenItIsNotAnOrigin) {
     for (const auto *url :
          {"127.0.0.1:7080", "ftp://127.0.0.1", "http://", "http://:7080", "http://127.0.0.1:0",
           "http://127.0.0.1:99999", "http://127.0.0.1:", "http://127.0.0.1:7080/app",
@@ -265,7 +265,7 @@ TEST(PublicBaseUrl, StopsTheStartWhenItIsNotAnOrigin) {
     }
 }
 
-TEST(PublicBaseUrl, MayBeAnIpv6Address) {
+TEST(PublicBaseUrl, MayBeIpv6Address) {
     webv::api::HttpServer server{webv::api::CliOptions{.publicBaseUrl = "http://[::1]:7080"}};
     const auto started = server.start();
 

@@ -156,6 +156,7 @@ the staged executable. For native Linux builds while editing, see
 `tests/integration/webv_process_test.cpp` runs the built `webv` executable on
 both targets: serving, a busy port, and `--bind`. The `internal_error` response
 is checked on Linux only, because the test relies on an address space limit.
+AddressSanitizer cannot run under that limit, so its builds leave the test out.
 `tests/integration/webv_process.hpp` holds the process launcher for each system.
 
 The suite also runs `webv.build.*` tests (`tests/build/*_test.cmake`):

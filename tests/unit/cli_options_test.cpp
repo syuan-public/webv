@@ -35,7 +35,7 @@ TEST(CliOptionsParsing, AcceptsShortHelpFlag) {
     EXPECT_TRUE(std::get<webv::api::CliOptions>(parsed).printHelp);
 }
 
-TEST(CliOptionsParsing, RejectsAnEmptyValue) {
+TEST(CliOptionsParsing, RejectsEmptyValue) {
     const std::array<std::string_view, 2> arguments{"--public-base-url", ""};
 
     const auto parsed = webv::api::parseCliOptions(arguments);

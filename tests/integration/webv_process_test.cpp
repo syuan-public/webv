@@ -31,7 +31,7 @@ std::uint16_t listeningPort(const std::string &line, const std::string &host) {
     return static_cast<std::uint16_t>(std::stoi(line.substr(prefix.size())));
 }
 
-TEST(WebvProcess, ServesHealthAndTheDevelopmentPage) {
+TEST(WebvProcess, ServesHealthAndDevelopmentPage) {
     WebvProcess webv({"--no-browser", "--resource-root", WEBV_DEV_RESOURCE_ROOT});
     const auto line = webv.readLine();
     const auto port = listeningPort(line, "127.0.0.1");
@@ -48,7 +48,7 @@ TEST(WebvProcess, ServesHealthAndTheDevelopmentPage) {
 }
 
 // The one place where the startup secret is shown (ADR 0008).
-TEST(WebvProcess, PrintsTheLaunchUrlOnceWithNoBrowser) {
+TEST(WebvProcess, PrintsLaunchUrlOnceWithNoBrowser) {
     WebvProcess webv({"--no-browser", "--public-base-url", "http://127.0.0.1:7080"});
     const auto port = listeningPort(webv.readLine(), "127.0.0.1");
     ASSERT_NE(port, 0);
@@ -68,7 +68,7 @@ TEST(WebvProcess, PrintsTheLaunchUrlOnceWithNoBrowser) {
     EXPECT_EQ(webv.stopAndReadRest(), "");
 }
 
-TEST(WebvProcess, ExitsWithAnErrorWhenThePublicBaseUrlIsInvalid) {
+TEST(WebvProcess, ExitsWithErrorWhenPublicBaseUrlIsInvalid) {
     WebvProcess webv({"--no-browser", "--public-base-url", "127.0.0.1:7080"});
 
     const auto line = webv.readLine();
@@ -106,7 +106,7 @@ class WebvProcessWithBrowser : public ::testing::Test {
     std::string oldPath;
 };
 
-TEST_F(WebvProcessWithBrowser, OpensTheLaunchUrlWithoutPrintingIt) {
+TEST_F(WebvProcessWithBrowser, OpensLaunchUrlWithoutPrintingIt) {
     const auto opened = directory / "opened";
     installLauncher("echo \"$1\"; echo \"$1\" > '" + opened.string() + ".part'; mv '"
                     + opened.string() + ".part' '" + opened.string() + "'");
@@ -125,7 +125,7 @@ TEST_F(WebvProcessWithBrowser, OpensTheLaunchUrlWithoutPrintingIt) {
     EXPECT_EQ(webv.stopAndReadRest(), "");
 }
 
-TEST_F(WebvProcessWithBrowser, PrintsTheLaunchUrlWhenNoBrowserOpens) {
+TEST_F(WebvProcessWithBrowser, PrintsLaunchUrlWhenNoBrowserOpens) {
     installLauncher("exit 3");
     WebvProcess webv({});
     ASSERT_NE(listeningPort(webv.readLine(), "127.0.0.1"), 0);
@@ -135,7 +135,7 @@ TEST_F(WebvProcessWithBrowser, PrintsTheLaunchUrlWhenNoBrowserOpens) {
 }
 #endif
 
-TEST(WebvProcess, ExitsWithAnErrorWhenThePortIsTaken) {
+TEST(WebvProcess, ExitsWithErrorWhenPortIsTaken) {
     WebvProcess first({"--no-browser"});
     const auto port = listeningPort(first.readLine(), "127.0.0.1");
     ASSERT_NE(port, 0);
@@ -146,7 +146,7 @@ TEST(WebvProcess, ExitsWithAnErrorWhenThePortIsTaken) {
     EXPECT_EQ(second.exitCode(), 1);
 }
 
-TEST(WebvProcess, ListensOnTheRequestedPort) {
+TEST(WebvProcess, ListensOnRequestedPort) {
     // Take a free port from the system, then release it for the second run.
     std::uint16_t port = 0;
     {
@@ -163,7 +163,7 @@ TEST(WebvProcess, ListensOnTheRequestedPort) {
 }
 
 // 203.0.113.1 is reserved for documentation, so no interface has it.
-TEST(WebvProcess, ExitsWithAnErrorWhenTheAddressCannotBeBound) {
+TEST(WebvProcess, ExitsWithErrorWhenAddressCannotBeBound) {
     WebvProcess webv({"--no-browser", "--bind", "203.0.113.1"});
 
     EXPECT_EQ(webv.readLine(), "webv: cannot listen on 203.0.113.1 port 0");
@@ -171,7 +171,7 @@ TEST(WebvProcess, ExitsWithAnErrorWhenTheAddressCannotBeBound) {
 }
 
 // Linux and Windows route all of 127.0.0.0/8 to the loopback interface.
-TEST(WebvProcess, ListensOnlyOnTheBindAddress) {
+TEST(WebvProcess, ListensOnlyOnBindAddress) {
     WebvProcess webv({"--no-browser", "--bind", "127.0.0.2"});
     const auto line = webv.readLine();
     const auto port = listeningPort(line, "127.0.0.2");
@@ -184,13 +184,12 @@ TEST(WebvProcess, ListensOnlyOnTheBindAddress) {
     EXPECT_FALSE(other.Get("/api/health"));
 }
 
-#ifndef _WIN32
-// Linux only: Windows has no address space limit to inherit.
+#if !defined(_WIN32) && !defined(__SANITIZE_ADDRESS__)
+// Linux only: Windows has no address space limit to inherit. Left out under
+// AddressSanitizer, which cannot run with one. Not GTEST_SKIP: some test runners
+// report a skipped test as a failure.
 // A page too large for the child's memory limit makes the handler throw.
-TEST(WebvProcess, AnswersInternalErrorWhenAHandlerThrows) {
-#ifdef __SANITIZE_ADDRESS__
-    GTEST_SKIP() << "AddressSanitizer cannot run under an address space limit";
-#endif
+TEST(WebvProcess, AnswersInternalErrorWhenHandlerThrows) {
     const auto root = std::filesystem::temp_directory_path()
         / ("webv-process-" + std::to_string(std::random_device{}()));
     ASSERT_TRUE(std::filesystem::create_directories(root));

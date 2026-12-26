@@ -123,7 +123,7 @@ cmake --install out/build/x64-release
 
 The release preset installs into the repository root: `webv.exe` and its DLLs go
 to `bin\`. To install elsewhere, pass `--prefix <dir>` to `cmake --install`. It
-also turns tests off; [Chapter 10](docs/manual/10-release-and-next-steps.md)
+also turns tests off; [Chapter 10](docs/stages/10-release-and-next-steps.md)
 covers testing a release build.
 
 The service listens on `127.0.0.1` only. Without `--port`, it picks a free port
@@ -148,7 +148,7 @@ ctest --preset linux-x64-gcc-debug --output-on-failure
 ./out/build/linux-x64-gcc-debug/webv --port 7311 --resource-root resources/dev
 ```
 
-[Chapter 2](docs/manual/02-environment.md) covers vcpkg on Linux, Clang, and
+[Chapter 2](docs/stages/02-environment.md) covers vcpkg on Linux, Clang, and
 OpenSERP addressing.
 
 ## Control Pack
@@ -158,7 +158,7 @@ OpenSERP addressing.
 - [HTTP and SSE API](docs/api.md)
 - [Portable project format](docs/project-format.md)
 - [Implementation plan](docs/implementation-plan.md)
-- [Learning manual](docs/manual/README.md)
+- [Learning manual](docs/stages/README.md)
 - [Architecture decisions](docs/adr/README.md)
 - [AI-assisted development rules](AGENTS.md)
 

@@ -1,7 +1,7 @@
 # Glossary
 
 Domain terms for webv. Use these names in code, tests, issues, and documents.
-Build and tooling terms live in [docs/manual/appendices.md](docs/manual/appendices.md#glossary).
+Build and tooling terms live in [docs/stages/appendices.md](docs/stages/appendices.md#glossary).
 
 ## Graph
 
